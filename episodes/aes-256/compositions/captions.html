@@ -1,0 +1,57 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; pointer-events: none; }
+    #captions-root .cap { position: absolute; left: 0; right: 0; bottom: 96px; text-align: center; overflow: visible; }
+    #captions-root .cap span.box {
+      display: inline-block; padding: 14px 30px 16px; border-radius: 16px;
+      background: rgba(4, 7, 16, 0.62);
+      font: 600 46px/1.2 Inter, sans-serif; letter-spacing: -0.01em; color: #f1f5ff;
+    }
+    #captions-root .cap .w { display: inline-block; }
+    #captions-root .cap .em { color: #67e8f9; }
+  </style>
+  <div id="root" data-composition-id="captions" data-width="1920" data-height="1080">
+    <div id="captions-root"></div>
+  </div>
+  <script src="shared/js/hf-kit.js"></script>
+  <script>
+    (function () {
+      // ── Script: [start, end, text]. *word* = accent. Retime these to a voiceover later.
+      const LINES = [
+        [0.3, 3.5, "Every message you send crosses machines you don't control."],
+        [3.7, 6.5, "Anyone along the way can *copy* it."],
+        [6.7, 8.9, "*AES-256* turns it into noise."],
+        [9.6, 13.6, "The Advanced Encryption Standard, with a *256-bit* key."],
+        [14.3, 17.3, "AES encrypts data in blocks of *16 bytes*."],
+        [17.5, 21.0, "Our block: “Attack at dawn!!” — sixteen characters."],
+        [21.2, 24.8, "The bytes fill a 4 × 4 grid called the *state*."],
+        [25.3, 28.4, "The key is 256 bits: *32 bytes*."],
+        [28.6, 32.2, "Key expansion stretches it into *15 round keys*."],
+        [32.4, 35.4, "Each new key is built from the two before it."],
+        [35.6, 38.8, "That's 1.2 × 10⁷⁷ possible keys to search."],
+        [39.4, 42.0, "Round 0: *AddRoundKey*."],
+        [42.2, 44.8, "XOR with key 0: a bit flips wherever the key bit is 1."],
+        [45.3, 49.0, "*SubBytes*: every byte is swapped through a lookup table, the S-box."],
+        [49.2, 52.0, "It's the only *non-linear* step in AES."],
+        [52.2, 54.8, "Without it, the cipher would fall to plain algebra."],
+        [55.3, 58.6, "*ShiftRows*: row n slides left by n places."],
+        [58.8, 62.6, "Each column's bytes now land in four different columns."],
+        [63.3, 67.2, "*MixColumns*: each column is multiplied by a fixed matrix."],
+        [67.4, 70.4, "Every output byte depends on *all four* inputs."],
+        [70.6, 72.9, "One changed byte now touches a whole column."],
+        [73.4, 76.6, "*AddRoundKey* again, this time with key 1."],
+        [76.8, 78.9, "That's one full round."],
+        [79.4, 82.6, "AES-256 runs *14 rounds*."],
+        [82.8, 86.4, "Each round uses the next key from the ring."],
+        [86.6, 89.9, "The final round skips *MixColumns*."],
+        [90.4, 93.8, "Out comes the *ciphertext*: 16 bytes that look random."],
+        [94.4, 97.4, "Now change *one bit* of the message."],
+        [97.6, 101.4, "Encrypt both: *63 of 128* output bits flip."],
+        [101.6, 103.9, "That's the *avalanche effect*."],
+        [104.4, 107.4, "On the wire, observers see only noise."],
+        [107.6, 110.6, "The receiver runs every step in reverse, with the *same key*."],
+      ];
+      HFKit.captions({ lines: LINES, duration: 113.5 });
+    })();
+  </script>
+</template>

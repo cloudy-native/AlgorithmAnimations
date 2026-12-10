@@ -1,0 +1,27 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; pointer-events: none; }
+    #captions-root .cap { position: absolute; left: 0; right: 0; bottom: 96px; text-align: center; overflow: visible; }
+    #captions-root .cap span.box {
+      display: inline-block; padding: 14px 30px 16px; border-radius: 16px;
+      background: rgba(4, 7, 16, 0.62);
+      font: 600 46px/1.2 Inter, sans-serif; letter-spacing: -0.01em; color: #f1f5ff;
+    }
+    #captions-root .cap .w { display: inline-block; }
+    #captions-root .cap .em { color: #67e8f9; }
+  </style>
+  <div id="root" data-composition-id="captions" data-width="1920" data-height="1080">
+    <div id="captions-root"></div>
+  </div>
+  <script src="shared/js/hf-kit.js"></script>
+  <script>
+    (function () {
+      // ── Script: [start, end, text]. *word* = accent. Retime these to a voiceover later.
+      const LINES = [
+        [0.4, 3.6, "*__TITLE__*, explained."],
+        [4.0, 8.0, "Replace these lines with the script."],
+      ];
+      HFKit.captions({ lines: LINES, duration: 20 });
+    })();
+  </script>
+</template>

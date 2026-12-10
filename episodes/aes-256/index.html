@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>AES-256, explained</title>
+    <link rel="stylesheet" href="shared/css/base.css" />
+    <script src="shared/lib/gsap.min.js"></script>
+    <script src="shared/js/hf-kit.js"></script>
+    <script src="assets/aes.js"></script>
+    <style>
+      #keystat { right: 120px; top: 330px; width: 560px; }
+      #keystat .big { font: 800 96px/1 var(--font-display); letter-spacing: -0.03em; }
+      #keystat .big sup { font-size: 0.45em; vertical-align: 0.9em; color: var(--violet); }
+      #keystat .eq { margin-top: 14px; font: 600 40px/1.1 var(--font-mono); color: var(--violet); }
+      #keystat .note { margin-top: 16px; font: 500 22px/1.35 var(--font-mono); color: var(--muted); }
+
+      #mixmat { right: 110px; top: 300px; }
+      #mixmat .lbl { font: 600 20px/1 var(--font-mono); letter-spacing: 0.2em; color: var(--amber); }
+      #mixmat table { margin-top: 18px; border-collapse: collapse; font: 700 40px/1 var(--font-mono); }
+      #mixmat td { width: 62px; height: 58px; text-align: center; color: var(--ink); }
+      #mixmat td.two { color: var(--amber); }
+      #mixmat td.three { color: #fb7185; }
+      #mixmat .foot { margin-top: 16px; font: 500 20px/1.4 var(--font-mono); color: var(--muted); }
+
+      #rounds { right: 120px; top: 96px; text-align: right; }
+      #rounds .lbl { font: 600 22px/1 var(--font-mono); letter-spacing: 0.22em; color: var(--muted); }
+      #rounds .num { margin-top: 8px; font: 800 120px/1 var(--font-display); letter-spacing: -0.04em; }
+      #rounds .num span { color: var(--muted); font-size: 0.45em; }
+      #rounds .steps { margin-top: 16px; display: flex; gap: 10px; justify-content: flex-end; }
+      #rounds .st { font: 600 16px/1 var(--font-mono); letter-spacing: 0.08em; padding: 9px 12px; border-radius: 99px; border: 1px solid #334155; color: #64748b; }
+      #rounds .st[data-on="1"] { color: var(--ink); border-color: var(--cyan); background: rgba(103, 232, 249, 0.14); }
+      #rounds .st.skip { text-decoration: line-through; }
+
+      #bits { left: 140px; width: 1640px; top: 770px; padding: 18px 26px; }
+      #bits .row { display: flex; align-items: center; gap: 16px; height: 28px; }
+      #bits .row + .row { margin-top: 8px; }
+      #bits .tag { width: 150px; font: 600 16px/1 var(--font-mono); letter-spacing: 0.12em; color: var(--muted); }
+      #bits .cells { display: grid; grid-template-columns: repeat(128, 1fr); gap: 2px; flex: 1; height: 22px; }
+      #bits .cells i { display: block; border-radius: 2px; background: #1e293b; }
+      #bits .cells i.on { background: #7dd3fc; }
+      #bits .rowB .cells i.on { background: #fca5a5; }
+      #bits .rowX .cells i.on { background: var(--red); box-shadow: 0 0 8px var(--red); }
+      #bits .count { width: 170px; text-align: right; font: 800 30px/1 var(--font-display); color: var(--red); }
+
+      #fips { position: absolute; right: 120px; top: 104px; z-index: 20; font: 500 18px/1.5 var(--font-mono); color: var(--muted); text-align: right; }
+      #fips b { color: #86efac; font-weight: 600; }
+
+      .chiprail-box { position: absolute; right: 100px; top: 20px; width: 1060px; height: 250px; z-index: 20; }
+      .cipher-box { position: absolute; left: 300px; right: 300px; top: 40px; height: 200px; z-index: 20; }
+
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="113.5" data-width="1920" data-height="1080">
+      <!-- 3D world: assets/world.js -->
+      <canvas id="gl" class="clip" data-start="0" data-duration="113.5" data-track-index="0" width="1920" height="1080"></canvas>
+
+      <!-- Chapter kickers -->
+      <div id="ch1" class="kicker clip" data-start="14.2" data-duration="10.6" data-track-index="1"><div class="k-num">01 · Input</div><div class="k-title">The block</div><div class="k-sub">16 bytes · column by column</div></div>
+      <div id="ch2" class="kicker clip" data-start="25.2" data-duration="13.6" data-track-index="1"><div class="k-num">02 · Key</div><div class="k-title">Key expansion</div><div class="k-sub">32 bytes → 15 round keys</div></div>
+      <div id="ch3" class="kicker clip" data-start="39.3" data-duration="5.5" data-track-index="1"><div class="k-num">03 · Round 0</div><div class="k-title">AddRoundKey</div><div class="k-sub">state ⊕ K0</div></div>
+      <div id="ch4" class="kicker clip" data-start="45.3" data-duration="9.6" data-track-index="1"><div class="k-num">04 · Round 1</div><div class="k-title">SubBytes</div><div class="k-sub">byte → S-box[byte]</div></div>
+      <div id="ch5" class="kicker clip" data-start="55.3" data-duration="7.6" data-track-index="1"><div class="k-num">04 · Round 1</div><div class="k-title">ShiftRows</div><div class="k-sub">row n rotates left by n</div></div>
+      <div id="ch6" class="kicker clip" data-start="63.3" data-duration="9.6" data-track-index="1"><div class="k-num">04 · Round 1</div><div class="k-title">MixColumns</div><div class="k-sub">column × fixed matrix in GF(2⁸)</div></div>
+      <div id="ch7" class="kicker clip" data-start="73.3" data-duration="5.6" data-track-index="1"><div class="k-num">04 · Round 1</div><div class="k-title">AddRoundKey</div><div class="k-sub">state ⊕ K1</div></div>
+      <div id="ch8" class="kicker clip" data-start="79.3" data-duration="11.0" data-track-index="1"><div class="k-num">05 · Repeat</div><div class="k-title">Fourteen rounds</div><div class="k-sub">rounds 2 → 14</div></div>
+      <div id="ch9" class="kicker clip" data-start="94.3" data-duration="9.8" data-track-index="1"><div class="k-num">06 · Diffusion</div><div class="k-title">Avalanche</div><div class="k-sub">1 bit in → ~half the bits out</div></div>
+      <div id="ch10" class="kicker clip" data-start="104.3" data-duration="6.3" data-track-index="1"><div class="k-num">07 · Delivery</div><div class="k-title">Decryption</div><div class="k-sub">same key · every step inverted</div></div>
+
+      <div id="fips" class="clip" data-start="14.6" data-duration="10.2" data-track-index="2"><span>every byte computed live</span><br /><b>✓ verified against FIPS-197 C.3</b></div>
+
+      <div id="keystat" class="panel clip" data-start="35.6" data-duration="3.4" data-track-index="2">
+        <div class="big">2<sup>256</sup></div>
+        <div class="eq">≈ 1.16 × 10⁷⁷ keys</div>
+        <div class="note">key used here: 00 01 02 … 1F<br />(the FIPS-197 test key)</div>
+      </div>
+
+      <div id="mixmat" class="panel clip" data-start="63.8" data-duration="9.0" data-track-index="2">
+        <div class="lbl">NEW COLUMN =</div>
+        <table>
+          <tr><td class="two">2</td><td class="three">3</td><td>1</td><td>1</td></tr>
+          <tr><td>1</td><td class="two">2</td><td class="three">3</td><td>1</td></tr>
+          <tr><td>1</td><td>1</td><td class="two">2</td><td class="three">3</td></tr>
+          <tr><td class="three">3</td><td>1</td><td>1</td><td class="two">2</td></tr>
+        </table>
+        <div class="foot">× old column, in GF(2⁸)<br />+ is XOR · ×2 is shift-and-reduce</div>
+      </div>
+
+      <div id="rounds" class="panel clip" data-start="79.4" data-duration="11.2" data-track-index="2">
+        <div class="lbl">ROUND</div>
+        <div class="num"><b id="rnum">02</b><span> / 14</span></div>
+        <div class="steps">
+          <div class="st" id="st0">SUB</div><div class="st" id="st1">SHIFT</div><div class="st" id="st2">MIX</div><div class="st" id="st3">ADD</div>
+        </div>
+      </div>
+
+      <div id="bits" class="panel clip" data-start="99.4" data-duration="4.7" data-track-index="2">
+        <div class="row rowA"><div class="tag">CIPHER A</div><div class="cells" id="cellsA"></div><div class="count"></div></div>
+        <div class="row rowB"><div class="tag">CIPHER B</div><div class="cells" id="cellsB"></div><div class="count"></div></div>
+        <div class="row rowX"><div class="tag">DIFFERENT</div><div class="cells" id="cellsX"></div><div class="count" id="flipcount">0 / 128</div></div>
+      </div>
+
+      <div id="finale" class="finale clip" data-start="110.6" data-duration="2.9" data-track-index="2">
+        <div class="l1"><span class="w">One key.</span> <span class="w">Fourteen rounds.</span> <span class="w"><b>No shortcuts.</b></span></div>
+        <div class="l2">AES-256</div>
+      </div>
+
+      <!-- Registry blocks -->
+      <div id="headline-slam" data-composition-id="headline-slam" data-composition-src="shared/components/headline-slam.html"
+        data-start="9.2" data-duration="4.7" data-track-index="3" data-track-kind="graphics" data-width="1920" data-height="1080"
+        data-variable-values='{"text":"AES-256","accent_word_index":-1,"accent":"blue","shadow":true}'></div>
+
+      <div class="chiprail-box">
+        <div id="state-chip-rail" data-composition-id="state-chip-rail" data-composition-src="shared/components/state-chip-rail.html"
+          data-start="45.2" data-duration="33.8" data-track-index="3" data-track-kind="graphics"
+          data-variable-values='{"states":"SubBytes,ShiftRows,MixColumns,AddRoundKey","times":"9.9,17.9,27.9","accent":"blue","exit":"fade"}'></div>
+      </div>
+
+      <div class="cipher-box">
+        <div id="scramble-reveal" data-composition-id="scramble-reveal" data-composition-src="shared/components/scramble-reveal.html"
+          data-start="90.4" data-duration="3.8" data-track-index="3" data-track-kind="graphics"
+          data-variable-values='{"text":"DBF39351E1F82E3673B3199D51487458","accent":"blue","style":"terminal","exit":"fade"}'></div>
+      </div>
+
+      <!-- Burned-in captions: lines + timings live in compositions/captions.html -->
+      <div id="captions" data-composition-id="captions" data-composition-src="compositions/captions.html"
+        data-start="0" data-duration="113.5" data-track-index="4" data-track-kind="captions" data-width="1920" data-height="1080"></div>
+
+      <div id="hf-vignette" data-layout-ignore data-layout-allow-occlusion></div>
+      <div id="grain-overlay" data-layout-ignore data-layout-allow-occlusion><div class="grain-texture" data-layout-ignore></div></div>
+    </div>
+
+    <script>
+      window.__hf = window.__hf || {};
+      window.__hf.buildReady = window.__hf.buildReady || {};
+      window.__hf.buildReady.world = new Promise((res) => (window.__worldReady = res));
+      window.__timelines = window.__timelines || {};
+
+      (function () {
+        const A = window.AES;
+        const tl = gsap.timeline({ paused: true });
+        const blurIn = (sel, at, d) => HFKit.blurIn(tl, sel, at, d);
+        const out = (sel, at, d) => HFKit.blurOut(tl, sel, at, d);
+
+        // Kickers: lines arrive staggered, leave together
+        HFKit.kickers(tl);
+
+        if (!A.FIPS_OK) document.querySelector("#fips b").textContent = "✗ FIPS-197 check failed";
+        [...document.querySelectorAll("#fips > span, #fips > b")].forEach((c, i) => blurIn(c, 14.7 + i * 0.12));
+        out("#fips > span, #fips > b", 24.4);
+
+        tl.fromTo("#keystat .big", { opacity: 0, scale: 1.25, filter: "blur(12px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.6, ease: "expo.out" }, 35.7);
+        blurIn("#keystat .eq", 36.1); blurIn("#keystat .note", 36.4);
+        out("#keystat .big, #keystat .eq, #keystat .note", 38.7);
+
+        tl.fromTo("#mixmat .lbl, #mixmat table, #mixmat .foot", { opacity: 0, x: 40 }, { opacity: 1, x: 0, duration: 0.6, ease: "expo.out", stagger: 0.08 }, 63.8);
+        tl.to("#mixmat .lbl, #mixmat table, #mixmat .foot", { opacity: 0, duration: 0.3, ease: "power2.in" }, 72.4);
+
+        // Round counter: snaps per round, step chips light in order
+        tl.fromTo("#rounds .lbl, #rounds .num, #rounds .steps", { opacity: 0, y: -20 }, { opacity: 1, y: 0, duration: 0.5, ease: "expo.out", stagger: 0.06 }, 79.4);
+        const R0 = 79.6, RD = 0.84;
+        for (let k = 2; k <= 14; k++) {
+          const s = R0 + (k - 2) * RD;
+          tl.set("#rnum", { textContent: String(k).padStart(2, "0") }, s);
+          const steps = k < 14 ? [[0, 0.05], [1, 0.25], [2, 0.45], [3, 0.65]] : [[0, 0.05], [1, 0.25], [3, 0.65]];
+          steps.forEach(([j, off]) => {
+            tl.set("#rounds .st", { attr: { "data-on": "0" } }, s + off);
+            tl.set("#st" + j, { attr: { "data-on": "1" } }, s + off + 0.001);
+          });
+          if (k === 14) tl.set("#st2", { className: "st skip" }, s);
+        }
+        tl.to("#rounds .lbl, #rounds .num, #rounds .steps", { opacity: 0, duration: 0.25, ease: "power2.in" }, 90.3);
+
+        // Avalanche bits (real values from assets/aes.js)
+        const bitsOf = (arr) => arr.flatMap((b) => [7, 6, 5, 4, 3, 2, 1, 0].map((k) => (b >> k) & 1));
+        const a = bitsOf(A.trace.output), b = bitsOf(A.trace2.output);
+        const fill = (id, bits) => {
+          const el = document.getElementById(id);
+          bits.forEach((v) => { const i = document.createElement("i"); if (v) i.className = "on"; el.appendChild(i); });
+        };
+        fill("cellsA", a); fill("cellsB", b); fill("cellsX", a.map((v, i) => v ^ b[i]));
+        tl.fromTo("#bits .row", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.5, ease: "expo.out", stagger: 0.1 }, 99.4);
+        tl.fromTo("#cellsX i", { opacity: 0 }, { opacity: 1, duration: 0.05, stagger: 0.008 }, 99.9);
+        const counter = { n: 0 };
+        tl.fromTo(counter, { n: 0 }, {
+          n: A.flipped, duration: 1.1, ease: "power2.out",
+          onUpdate: () => (document.getElementById("flipcount").textContent = Math.round(counter.n) + " / 128"),
+        }, 99.9);
+        tl.to("#bits .row", { opacity: 0, duration: 0.3, ease: "power2.in" }, 103.7);
+
+        HFKit.finale(tl, 110.6, "#finale");
+
+        tl.set({}, {}, 113.5);
+        window.__timelines["main"] = tl;
+      })();
+    </script>
+    <script type="module">
+      import { boot } from "./assets/world.js";
+      boot().then(() => window.__worldReady(), (e) => { console.error(e); window.__worldReady(); });
+    </script>
+  </body>
+</html>

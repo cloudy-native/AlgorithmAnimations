@@ -1,0 +1,60 @@
+/* Shared look for every episode. Link from an episode's index.html:
+     <link rel="stylesheet" href="shared/css/base.css" />
+   Override any token in the episode's own <style> :root block. */
+:root {
+  --ground: #04060c;
+  --ink: #f1f5ff;
+  --muted: #8ea0c8;
+  --cyan: #67e8f9;
+  --violet: #c4b5fd;
+  --amber: #fbbf24;
+  --red: #ff4d6d;
+  --green: #86efac;
+  --font-display: Inter, sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+  /* registry block tokens */
+  --fg: #f1f5ff;
+  --brand: #67e8f9;
+  --accent: #67e8f9;
+  --accent-2: #c4b5fd;
+  --surface: rgba(15, 23, 42, 0.85);
+  --border: #334155;
+  /* grain loops every 0.5 s; set to ceil(duration / 0.5) - 1 so it stays seek-safe */
+  --grain-iterations: 226;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--ground); }
+#root { position: relative; width: 1920px; height: 1080px; font-family: var(--font-display); color: var(--ink); }
+#gl { position: absolute; inset: 0; width: 1920px; height: 1080px; display: block; }
+
+/* Chapter kicker: number · title · subtitle, top left. Animate with HFKit.kickers(tl). */
+.kicker { position: absolute; left: 120px; top: 96px; z-index: 20; }
+.kicker .k-num { font: 600 22px/1 var(--font-mono); letter-spacing: 0.22em; color: var(--cyan); text-transform: uppercase; }
+.kicker .k-title { margin-top: 14px; font: 800 58px/1 var(--font-display); letter-spacing: -0.02em; color: var(--ink); }
+.kicker .k-sub { margin-top: 12px; font: 500 22px/1.3 var(--font-mono); color: var(--muted); }
+
+/* Frosted info panel. Position it per episode. */
+.panel { position: absolute; z-index: 20; padding: 28px 34px; border-radius: 22px; background: rgba(8, 12, 26, 0.72); border: 1px solid rgba(148, 163, 184, 0.22); }
+
+/* Closing title card, centred. */
+.finale { position: absolute; left: 0; right: 0; top: 150px; text-align: center; z-index: 30; }
+.finale .l1 { font: 900 84px/1.02 var(--font-display); letter-spacing: -0.035em; }
+.finale .l1 b { color: var(--cyan); font-weight: 900; }
+.finale .l2 { margin-top: 22px; font: 600 26px/1 var(--font-mono); letter-spacing: 0.24em; color: var(--muted); }
+.finale .w { display: inline-block; }
+
+/* registry: vignette + grain-overlay (finite iterations for seek-safety)
+   Markup (last children of #root):
+     <div id="hf-vignette" data-layout-ignore data-layout-allow-occlusion></div>
+     <div id="grain-overlay" data-layout-ignore data-layout-allow-occlusion><div class="grain-texture" data-layout-ignore></div></div> */
+#hf-vignette { position: absolute; inset: 0; pointer-events: none; z-index: 90;
+  background: radial-gradient(ellipse at center, transparent 50%, rgba(0, 0, 0, 0.62) 100%); }
+@keyframes hf-grain-noise {
+  0%, 100% { transform: translate(0, 0); } 10% { transform: translate(-5%, -5%); } 20% { transform: translate(-10%, 5%); }
+  30% { transform: translate(5%, -10%); } 40% { transform: translate(-5%, 15%); } 50% { transform: translate(-10%, 5%); }
+  60% { transform: translate(15%, 0); } 70% { transform: translate(0, 10%); } 80% { transform: translate(-15%, 0); } 90% { transform: translate(10%, 5%); }
+}
+#grain-overlay { position: absolute; inset: 0; pointer-events: none; z-index: 100; overflow: hidden; }
+#grain-overlay .grain-texture { position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+  background: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  opacity: 0.07; animation: hf-grain-noise 0.5s steps(1) var(--grain-iterations) both; }

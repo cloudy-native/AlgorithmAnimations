@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>__TITLE__, explained</title>
+    <!-- Shared code lives at the repo root; shared/ here is a symlink to ../../shared. Never use "../" paths. -->
+    <link rel="stylesheet" href="shared/css/base.css" />
+    <script src="shared/lib/gsap.min.js"></script>
+    <script src="shared/js/hf-kit.js"></script>
+    <style>
+      /* Episode overrides. Grain: ceil(duration / 0.5) - 1 iterations. */
+      :root { --grain-iterations: 39; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="20" data-width="1920" data-height="1080">
+      <!-- 3D world: assets/world.js -->
+      <canvas id="gl" class="clip" data-start="0" data-duration="20" data-track-index="0" width="1920" height="1080"></canvas>
+
+      <!-- Chapter kickers (HFKit.kickers animates every .kicker) -->
+      <div id="ch1" class="kicker clip" data-start="8.4" data-duration="6.0" data-track-index="1"><div class="k-num">01 · Idea</div><div class="k-title">First chapter</div><div class="k-sub">one line on what happens</div></div>
+
+      <div id="finale" class="finale clip" data-start="15.0" data-duration="5.0" data-track-index="2">
+        <div class="l1"><span class="w">One idea.</span> <span class="w"><b>Shown.</b></span></div>
+        <div class="l2">__TITLE__</div>
+      </div>
+
+      <!-- Registry blocks (shared/components) -->
+      <div id="headline-slam" data-composition-id="headline-slam" data-composition-src="shared/components/headline-slam.html"
+        data-start="4.0" data-duration="4.0" data-track-index="3" data-track-kind="graphics" data-width="1920" data-height="1080"
+        data-variable-values='{"text":"__TITLE__","accent_word_index":-1,"accent":"blue","shadow":true}'></div>
+
+      <!-- Burned-in captions: lines + timings live in compositions/captions.html -->
+      <div id="captions" data-composition-id="captions" data-composition-src="compositions/captions.html"
+        data-start="0" data-duration="20" data-track-index="4" data-track-kind="captions" data-width="1920" data-height="1080"></div>
+
+      <div id="hf-vignette" data-layout-ignore data-layout-allow-occlusion></div>
+      <div id="grain-overlay" data-layout-ignore data-layout-allow-occlusion><div class="grain-texture" data-layout-ignore></div></div>
+    </div>
+
+    <script>
+      window.__hf = window.__hf || {};
+      window.__hf.buildReady = window.__hf.buildReady || {};
+      window.__hf.buildReady.world = new Promise((res) => (window.__worldReady = res));
+      window.__timelines = window.__timelines || {};
+
+      (function () {
+        const tl = gsap.timeline({ paused: true });
+        HFKit.kickers(tl);
+        HFKit.finale(tl, 15.0, "#finale");
+        tl.set({}, {}, 20);
+        window.__timelines["main"] = tl;
+      })();
+    </script>
+    <script type="module">
+      import { boot } from "./assets/world.js";
+      boot().then(() => window.__worldReady(), (e) => { console.error(e); window.__worldReady(); });
+    </script>
+  </body>
+</html>
