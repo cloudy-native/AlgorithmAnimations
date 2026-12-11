@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=1920, height=1080" />
     <title>__TITLE__, explained</title>
-    <!-- Shared code lives at the repo root; shared/ here is a symlink to ../../shared. Never use "../" paths. -->
+    <!-- shared/ is a gitignored copy of the repo-root shared/, refreshed by `npm run sync` (HyperFrames refuses ../ paths and won't serve symlinks). Edit only the root copy; run `npm run sync:watch` while previewing if you edit shared/. Never use "../" paths. -->
     <link rel="stylesheet" href="shared/css/base.css" />
     <script src="shared/lib/gsap.min.js"></script>
     <script src="shared/js/hf-kit.js"></script>

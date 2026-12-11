@@ -1,0 +1,28 @@
+{
+  "fish": {
+    "voice_id": "6213fa0acc9a4d0c9cab5874bda62d44",
+    "voice_name": "Stephen, upbeat explainer (same clone as git-explainers / whambam-explainer)",
+    "model": "s2.1-pro-free",
+    "speed": 1.0
+  },
+  "max_request_chars": 450,
+  "lead": 0.15,
+  "tail": 0.3,
+  "notes": "Key: FISH_API_KEY in .env (a symlink to AlphaReversi-Explainer/.env, like git-explainers; never printed or opened). Per-episode spoken text lives in episodes/<slug>/narration.json.",
+  "pronounce": {
+    "AES-256": "A E S two fifty-six",
+    "AES": "A E S",
+    "SHA-256": "shah two fifty-six",
+    "SubBytes": "Sub Bytes",
+    "ShiftRows": "Shift Rows",
+    "MixColumns": "Mix Columns",
+    "AddRoundKey": "Add Round Key",
+    "S-box": "S box",
+    "XOR": "X-OR",
+    "XORed": "X-ORed",
+    "secp256k1": "sec P two five six K one",
+    "ECDSA": "E C D S A",
+    "X25519": "X twenty-five five nineteen",
+    "x-axis": "x axis"
+  }
+}

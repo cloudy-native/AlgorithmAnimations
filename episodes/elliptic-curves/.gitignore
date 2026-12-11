@@ -1,0 +1,5 @@
+.hyperframes/
+node_modules/
+*.mp4
+# copy of the repo-root shared/ (npm run sync)
+shared/

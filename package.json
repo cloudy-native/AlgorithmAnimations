@@ -4,8 +4,10 @@
   "type": "module",
   "scripts": {
     "new": "node scripts/new-episode.mjs",
-    "preview": "npx --yes hyperframes@0.10.30 preview",
-    "check": "npx --yes hyperframes@0.10.30 check",
-    "snapshot": "npx --yes hyperframes@0.10.30 snapshot"
+    "sync": "node scripts/sync-shared.mjs",
+    "sync:watch": "node scripts/sync-shared.mjs --watch",
+    "preview": "node scripts/sync-shared.mjs && npx --yes hyperframes@0.10.30 preview",
+    "check": "node scripts/sync-shared.mjs && npx --yes hyperframes@0.10.30 check",
+    "snapshot": "node scripts/sync-shared.mjs && npx --yes hyperframes@0.10.30 snapshot"
   }
 }

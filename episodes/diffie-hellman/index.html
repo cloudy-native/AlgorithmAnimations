@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>Diffie-Hellman, explained</title>
+    <!-- shared/ is a gitignored copy of the repo-root shared/, refreshed by `npm run sync` (HyperFrames refuses ../ paths and won't serve symlinks). Edit only the root copy; run `npm run sync:watch` while previewing if you edit shared/. Never use "../" paths. -->
+    <link rel="stylesheet" href="shared/css/base.css" />
+    <script src="shared/lib/gsap.min.js"></script>
+    <script src="shared/js/hf-kit.js"></script>
+    <script src="assets/dh.js"></script>
+    <style>
+      /* Grain: ceil(duration / 0.5) - 1 iterations. */
+      :root { --grain-iterations: 226; }
+
+      #ver { position: absolute; right: 120px; top: 104px; z-index: 20; font: 500 18px/1.5 var(--font-mono); color: var(--muted); text-align: right; }
+      #ver b { color: var(--green); font-weight: 600; }
+
+      .side { right: 80px; width: 480px; }
+      .panel .lbl { font: 600 20px/1 var(--font-mono); letter-spacing: 0.2em; color: var(--muted); }
+      .panel .ln { margin-top: 14px; font: 600 28px/1.35 var(--font-mono); color: var(--ink); white-space: nowrap; }
+      .panel .ln .k { color: var(--amber); }
+      .panel .ln .c { color: var(--cyan); }
+      .panel .ln .v { color: var(--violet); }
+      .panel .ln .g { color: var(--green); }
+      .panel .ln .r { color: var(--red); }
+      .panel .ln .m { color: var(--muted); font-weight: 500; }
+      .panel .big { margin-top: 12px; font: 800 44px/1.1 var(--font-mono); letter-spacing: -0.02em; white-space: nowrap; }
+
+      #powp { top: 300px; }
+      #powp .big .k { color: var(--amber); }
+      #alice { left: 90px; top: 330px; width: 430px; }
+      #bob { right: 90px; top: 330px; width: 430px; }
+      #alice .lbl { color: var(--cyan); } #bob .lbl { color: var(--violet); }
+      #why { left: 330px; right: 330px; top: 250px; padding: 34px 44px; text-align: center; }
+      #why .eq { margin-top: 22px; font: 800 64px/1.1 var(--font-mono); letter-spacing: -0.02em; white-space: nowrap; }
+      #why .eq .c { color: var(--cyan); } #why .eq .v { color: var(--violet); } #why .eq .k { color: var(--amber); } #why .eq .m { color: var(--muted); }
+      #why .ln { margin-top: 26px; font-size: 30px; }
+      #evep { top: 300px; }
+      #evep .big.r { color: var(--red); }
+      #realp { left: 200px; right: 200px; top: 280px; padding: 30px 44px; }
+      #realp .row { display: flex; align-items: baseline; gap: 26px; margin-top: 16px; }
+      #realp .row .t { width: 300px; font: 600 22px/1.3 var(--font-mono); letter-spacing: 0.06em; color: var(--muted); }
+      #realp .row .h { font: 700 26px/1.35 var(--font-mono); color: var(--ink); word-break: break-all; flex: 1; }
+      #realp .row.p .h { color: var(--amber); }
+      #realp .row.a .h { color: var(--cyan); }
+      #realp .row.b .h { color: var(--violet); }
+      #realp .row .h .m { color: var(--muted); font-weight: 500; }
+      #match { position: absolute; left: 0; right: 0; top: 470px; text-align: center; z-index: 20; font: 600 32px/1.5 var(--font-mono); color: var(--muted); }
+      #match b { color: var(--green); font-weight: 600; }
+
+      .hash-box { position: absolute; left: 300px; right: 300px; top: 30px; height: 190px; z-index: 20; }
+      .hash-box.two { top: 200px; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="113.5" data-width="1920" data-height="1080">
+      <!-- 3D world: assets/world.js -->
+      <canvas id="gl" class="clip" data-start="0" data-duration="113.5" data-track-index="0" width="1920" height="1080"></canvas>
+
+      <!-- Chapter kickers (HFKit.kickers animates every .kicker) -->
+      <div id="ch1" class="kicker clip" data-start="14.2" data-duration="10.6" data-track-index="1"><div class="k-num">01 · Metaphor</div><div class="k-title">Mixing paint</div><div class="k-sub">public yellow · secret red, blue</div></div>
+      <div id="ch2" class="kicker clip" data-start="25.2" data-duration="11.6" data-track-index="1"><div class="k-num">02 · Exchange</div><div class="k-title">Swap and finish</div><div class="k-sub">easy to mix · hard to unmix</div></div>
+      <div id="ch3" class="kicker clip" data-start="37.2" data-duration="13.6" data-track-index="1"><div class="k-num">03 · Numbers</div><div class="k-title">Clock arithmetic</div><div class="k-sub">5ᵏ mod 23</div></div>
+      <div id="ch4" class="kicker clip" data-start="51.2" data-duration="17.6" data-track-index="1"><div class="k-num">04 · Key exchange</div><div class="k-title">Diffie-Hellman</div><div class="k-sub">p = 23 · g = 5</div></div>
+      <div id="ch5" class="kicker clip" data-start="69.2" data-duration="8.6" data-track-index="1"><div class="k-num">05 · Why</div><div class="k-title">It commutes</div><div class="k-sub">(gᵇ)ᵃ = gᵃᵇ = (gᵃ)ᵇ</div></div>
+      <div id="ch6" class="kicker clip" data-start="78.2" data-duration="14.6" data-track-index="1"><div class="k-num">06 · Hardness</div><div class="k-title">Eve's problem</div><div class="k-sub">gᵃ → a: discrete log</div></div>
+      <div id="ch7" class="kicker clip" data-start="93.2" data-duration="7.0" data-track-index="1"><div class="k-num">07 · Real world</div><div class="k-title">2048 bits</div><div class="k-sub">RFC 3526 group 14 · g = 2</div></div>
+      <div id="ch8" class="kicker clip" data-start="104.0" data-duration="6.4" data-track-index="1"><div class="k-num">08 · Caveat</div><div class="k-title">Who's there?</div><div class="k-sub">sign the exchange to stop a middleman</div></div>
+
+      <div id="ver" class="clip" data-start="37.6" data-duration="13.0" data-track-index="2"><span>every value computed live</span><br /><b>✓ RFC 3526 prime rebuilt from π</b></div>
+
+      <div id="powp" class="panel side clip" data-start="40.6" data-duration="10.2" data-track-index="2">
+        <div class="lbl">POWERS OF 5, MOD 23</div>
+        <div class="big" id="pwK">5¹ = 5</div>
+        <div class="ln" id="pwSeen"></div>
+        <div class="ln" id="pwNote"></div>
+      </div>
+
+      <div id="alice" class="panel clip" data-start="51.4" data-duration="17.2" data-track-index="2">
+        <div class="lbl">ALICE</div>
+        <div class="ln" id="alA"></div>
+        <div class="ln" id="alP"></div>
+        <div class="ln" id="alS"></div>
+      </div>
+      <div id="bob" class="panel clip" data-start="54.6" data-duration="14.0" data-track-index="2">
+        <div class="lbl">BOB</div>
+        <div class="ln" id="boB"></div>
+        <div class="ln" id="boP"></div>
+        <div class="ln" id="boS"></div>
+      </div>
+
+      <div id="why" class="panel clip" data-start="69.4" data-duration="8.4" data-track-index="2">
+        <div class="lbl">SAME EXPONENT, EITHER ORDER</div>
+        <div class="eq"><span class="v">(5¹⁵)</span><span class="c">⁶</span> <span class="m">=</span> <span class="k">5⁹⁰</span> <span class="m">=</span> <span class="c">(5⁶)</span><span class="v">¹⁵</span></div>
+        <div class="ln" id="whyMod"></div>
+      </div>
+
+      <div id="evep" class="panel side clip" data-start="78.4" data-duration="14.2" data-track-index="2">
+        <div class="lbl">EVE SEES</div>
+        <div class="ln"><span class="m">g =</span> 5 <span class="m">· A =</span> <span class="c">8</span> <span class="m">· B =</span> <span class="v">19</span></div>
+        <div class="lbl" style="margin-top: 26px">FIND a</div>
+        <div class="big r" id="evTries">0 tries</div>
+        <div class="ln" id="evBig"></div>
+        <div class="ln" id="evCost"></div>
+      </div>
+
+      <div id="realp" class="panel clip" data-start="93.4" data-duration="7.0" data-track-index="2">
+        <div class="lbl">RFC 3526 · 2048-BIT MODP GROUP · g = 2</div>
+        <div class="row p"><div class="t">prime p</div><div class="h" id="rlP"></div></div>
+        <div class="row a"><div class="t">Alice: a (secret)</div><div class="h" id="rlA"></div></div>
+        <div class="row a"><div class="t">A = 2ᵃ mod p</div><div class="h" id="rlAA"></div></div>
+        <div class="row b"><div class="t">Bob: b (secret)</div><div class="h" id="rlB"></div></div>
+        <div class="row b"><div class="t">B = 2ᵇ mod p</div><div class="h" id="rlBB"></div></div>
+      </div>
+
+      <div id="match" class="clip" data-start="100.5" data-duration="3.4" data-track-index="2"><span id="mtLen"></span><br /><b>✓ Bᵃ mod p = Aᵇ mod p</b></div>
+
+      <div id="finale" class="finale clip" data-start="110.6" data-duration="2.9" data-track-index="2">
+        <div class="l1"><span class="w">Mix in public.</span> <span class="w">Keep a secret.</span> <span class="w"><b>Share a key.</b></span></div>
+        <div class="l2">s = gᵃᵇ mod p</div>
+      </div>
+
+      <!-- Registry blocks (shared/components) -->
+      <div id="headline-slam" data-composition-id="headline-slam" data-composition-src="shared/components/headline-slam.html"
+        data-start="9.2" data-duration="4.7" data-track-index="3" data-track-kind="graphics" data-width="1920" data-height="1080"
+        data-variable-values='{"text":"Diffie-Hellman","accent_word_index":-1,"accent":"blue","shadow":true}'></div>
+
+      <!-- Real shared secret, first 64 hex digits of 512, in two lines of 32 (value: DH.REAL.SHex, recomputed on both sides and compared) -->
+      <div class="hash-box">
+        <div id="secret-1" data-composition-id="scramble-reveal" data-composition-src="shared/components/scramble-reveal.html"
+          data-start="100.4" data-duration="3.4" data-track-index="3" data-track-kind="graphics"
+          data-variable-values='{"text":"9D7DF9FD844A82F41598348E5B3D7942","accent":"blue","style":"terminal","exit":"fade"}'></div>
+      </div>
+      <div class="hash-box two">
+        <div id="secret-2" data-composition-id="scramble-reveal" data-composition-src="shared/components/scramble-reveal.html"
+          data-start="100.6" data-duration="3.2" data-track-index="3" data-track-kind="graphics"
+          data-variable-values='{"text":"96CA11E5E7C5A32783911FE3DCD4971F","accent":"blue","style":"terminal","exit":"fade"}'></div>
+      </div>
+
+      <!-- Burned-in captions: lines + timings live in compositions/captions.html -->
+      <div id="captions" data-composition-id="captions" data-composition-src="compositions/captions.html"
+        data-start="0" data-duration="113.5" data-track-index="4" data-track-kind="captions" data-width="1920" data-height="1080"></div>
+
+      <div id="hf-vignette" data-layout-ignore data-layout-allow-occlusion></div>
+      <div id="grain-overlay" data-layout-ignore data-layout-allow-occlusion><div class="grain-texture" data-layout-ignore></div></div>
+    </div>
+
+    <script>
+      window.__hf = window.__hf || {};
+      window.__hf.buildReady = window.__hf.buildReady || {};
+      window.__hf.buildReady.world = new Promise((res) => (window.__worldReady = res));
+      window.__timelines = window.__timelines || {};
+
+      (function () {
+        const D = window.DH, TOY = D.TOY, R = D.REAL;
+        const tl = gsap.timeline({ paused: true });
+        const blurIn = (sel, at, d) => HFKit.blurIn(tl, sel, at, d);
+        const out = (sel, at, d) => HFKit.blurOut(tl, sel, at, d);
+        const $ = (s) => document.querySelector(s);
+        const set = (id, html) => ($(id).innerHTML = html);
+        const linesIn = (sels, at, gap) => sels.forEach((s, i) => tl.fromTo(s, { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: 0.45, ease: "expo.out" }, at + i * gap));
+        const SUP = { 0: "⁰", 1: "¹", 2: "²", 3: "³", 4: "⁴", 5: "⁵", 6: "⁶", 7: "⁷", 8: "⁸", 9: "⁹" };
+        const sup = (n) => String(n).split("").map((c) => SUP[c]).join("");
+        // Times below match assets/world.js (TOUR0, A0, B0, S0, EVE0).
+        const TOUR0 = 41.0, TOUR_DT = 0.29, A0 = 51.6, A_DT = 0.42, B0 = 54.8, B_DT = 0.19, EVE0 = 85.3, EVE_DT = 0.4;
+
+        HFKit.kickers(tl);
+
+        if (!D.OK) $("#ver b").textContent = "✗ self-check failed";
+        [...document.querySelectorAll("#ver > span, #ver > b")].forEach((c, i) => blurIn(c, 37.7 + i * 0.12));
+        out("#ver > span, #ver > b", 50.2);
+
+        // ── 3 · powers of 5: the counter follows the tour hop by hop
+        linesIn(["#powp .lbl", "#pwK", "#pwSeen", "#pwNote"], 40.7, 0.08);
+        const seen = new Set();
+        tl.set("#pwSeen", { innerHTML: `<span class="m">visited</span> 1 <span class="m">of 22</span>` }, 40.6);
+        tl.set("#pwK", { innerHTML: `5⁰ = <span class="k">1</span>` }, 40.6);
+        TOY.powers.forEach((v, i) => {
+          seen.add(String(v));
+          const at = TOUR0 + i * TOUR_DT + 0.26;
+          tl.set("#pwK", { innerHTML: `5${sup(i + 1)} = <span class="k">${v}</span>` }, at);
+          tl.set("#pwSeen", { innerHTML: `<span class="m">visited</span> ${Math.min(22, seen.size)} <span class="m">of 22</span>` }, at);
+        });
+        tl.set("#pwNote", { innerHTML: TOY.isGenerator ? `<span class="g">✓ every number 1 … 22</span>` : `<span class="r">✗ not a generator</span>` }, TOUR0 + 21 * TOUR_DT + 0.3);
+        tl.to("#powp > *", { opacity: 0, duration: 0.3, ease: "power2.in" }, 50.4);
+
+        // ── 4 · the exchange
+        set("#alA", `secret <span class="c">a = ${TOY.a}</span>`);
+        set("#alP", `<span class="m">A = 5⁶ mod 23 =</span> <span class="c">${TOY.A}</span>`);
+        set("#alS", `<span class="m">s = 19⁶ mod 23 =</span> <span class="k">${TOY.S1}</span>`);
+        set("#boB", `secret <span class="v">b = ${TOY.b}</span>`);
+        set("#boP", `<span class="m">B = 5¹⁵ mod 23 =</span> <span class="v">${TOY.B}</span>`);
+        set("#boS", `<span class="m">s = 8¹⁵ mod 23 =</span> <span class="k">${TOY.S2}</span>`);
+        linesIn(["#alice .lbl", "#alA"], 51.5, 0.15); linesIn(["#alP"], A0 + 5 * A_DT + 0.4, 0);
+        linesIn(["#bob .lbl", "#boB"], 54.7, 0.15); linesIn(["#boP"], B0 + 14 * B_DT + 0.2, 0);
+        linesIn(["#alS", "#boS"], 64.5, 0.1);
+        tl.to("#alice > *, #bob > *", { opacity: 0, duration: 0.3, ease: "power2.in" }, 68.3);
+
+        // ── 5 · why: 90 = 4·22 + 2, so 5⁹⁰ = 5² = 25 = 2 (mod 23)
+        set("#whyMod", `<span class="m">5²² = 1, and 90 = 4·22 + 2, so 5⁹⁰ = 5² = 25 =</span> <span class="k">${D.powm(5n, 90n, 23n)}</span> <span class="m">(mod 23)</span>`);
+        linesIn(["#why .lbl", "#why .eq"], 69.5, 0.15); linesIn(["#whyMod"], 72.9, 0);
+        tl.to("#why > *", { opacity: 0, duration: 0.3, ease: "power2.in" }, 77.4);
+
+        // ── 6 · Eve: six tries on the toy clock, then the real cost
+        linesIn(["#evep .lbl:nth-of-type(1)", "#evep .ln:nth-of-type(2)"], 78.5, 0.1);
+        linesIn(["#evep .lbl:nth-of-type(3)", "#evTries"], 81.7, 0.1);
+        for (let k = 1; k <= TOY.eveTries; k++) {
+          const hitV = D.powm(5n, BigInt(k), 23n);
+          tl.set("#evTries", { innerHTML: `${k} ${k === 1 ? "try" : "tries"}` + (hitV === TOY.A ? ` <span style="color:#86efac">· a = ${k}</span>` : "") }, EVE0 + (k - 1) * EVE_DT + 0.36);
+        }
+        set("#evBig", `<span class="m">real p:</span> 2048 bits, ${R.p.toString().length} digits`);
+        set("#evCost", `<span class="m">best attack ≈</span> <span class="r">2¹¹² steps</span>`);
+        linesIn(["#evBig", "#evCost"], 88.8, 0.5);
+        tl.to("#evep > *", { opacity: 0, duration: 0.3, ease: "power2.in" }, 92.3);
+
+        // ── 7 · the real 2048-bit exchange (values recomputed live in assets/dh.js)
+        const cut = (h, a = 24, b = 12) => `${h.slice(0, a)}<span class="m">…</span>${h.slice(-b)}`;
+        set("#rlP", cut(R.pHex));
+        set("#rlA", cut(R.aHex, 20, 8) + ` <span class="m">(256 bits)</span>`);
+        set("#rlAA", cut(R.AHex));
+        set("#rlB", cut(R.bHex, 20, 8) + ` <span class="m">(256 bits)</span>`);
+        set("#rlBB", cut(R.BHex));
+        linesIn(["#realp .lbl", "#realp .row:nth-of-type(2)"], 93.5, 0.3);
+        linesIn(["#realp .row:nth-of-type(3)", "#realp .row:nth-of-type(4)"], 96.9, 0.4);
+        linesIn(["#realp .row:nth-of-type(5)", "#realp .row:nth-of-type(6)"], 98.0, 0.4);
+        tl.to("#realp > *", { opacity: 0, duration: 0.3, ease: "power2.in" }, 100.0);
+        set("#mtLen", `shared secret: 2048 bits · first 64 of 512 hex digits`);
+        if (!D.REAL_OK) $("#match b").textContent = "✗ secrets differ";
+        blurIn("#match > span, #match > b", 100.6);
+        out("#match > span, #match > b", 103.6);
+
+        HFKit.finale(tl, 110.6, "#finale");
+
+        tl.set({}, {}, 113.5);
+        window.__timelines["main"] = tl;
+      })();
+    </script>
+    <script type="module">
+      import { boot } from "./assets/world.js";
+      boot().then(() => window.__worldReady(), (e) => { console.error(e); window.__worldReady(); });
+    </script>
+  </body>
+</html>

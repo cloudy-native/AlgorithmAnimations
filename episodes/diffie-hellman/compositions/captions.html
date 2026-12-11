@@ -1,0 +1,57 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; pointer-events: none; }
+    #captions-root .cap { position: absolute; left: 0; right: 0; bottom: 96px; text-align: center; overflow: visible; }
+    #captions-root .cap span.box {
+      display: inline-block; padding: 14px 30px 16px; border-radius: 16px;
+      background: rgba(4, 7, 16, 0.62);
+      font: 600 46px/1.2 Inter, sans-serif; letter-spacing: -0.01em; color: #f1f5ff;
+    }
+    #captions-root .cap .w { display: inline-block; }
+    #captions-root .cap .em { color: #67e8f9; }
+  </style>
+  <div id="root" data-composition-id="captions" data-width="1920" data-height="1080">
+    <div id="captions-root"></div>
+  </div>
+  <script src="shared/js/hf-kit.js"></script>
+  <script>
+    (function () {
+      // ── Script: [start, end, text]. *word* = accent. Retime these to a voiceover later.
+      // Numbers here match assets/dh.js (toy group p = 23, g = 5, a = 6, b = 15; RFC 3526 group 14).
+      const LINES = [
+        [0.3, 3.4, "Alice and Bob need a *shared secret key*."],
+        [3.6, 6.4, "But every message they send is *overheard*."],
+        [6.6, 8.9, "They've never met. How can they agree?"],
+        [9.6, 13.6, "*Diffie-Hellman*: a shared secret, made in public."],
+        [14.3, 17.4, "Start with a public colour: *yellow*. Everyone knows it."],
+        [17.6, 20.8, "Alice secretly picks *red*. Bob secretly picks *blue*."],
+        [21.0, 24.8, "Each one mixes their secret into the yellow."],
+        [25.3, 28.4, "They swap mixtures in the open. *Eve* copies both."],
+        [28.6, 31.8, "Each adds their own secret to the mix they received."],
+        [32.0, 34.6, "Both get the *same colour*: yellow, red and blue."],
+        [34.8, 36.8, "Eve can't unmix paint. Her mix comes out *wrong*."],
+        [37.3, 40.4, "Real keys use numbers on a clock: *mod 23*."],
+        [40.6, 43.8, "Start at 1 and keep multiplying by *g = 5*."],
+        [44.0, 47.4, "The hops look random, yet they visit *every* number."],
+        [47.6, 50.8, "*5 to the power k* is quick to compute. That's the mixing."],
+        [51.3, 54.4, "Alice's secret is *a = 6*. Six hops land on *8*."],
+        [54.6, 57.8, "Bob's secret is *b = 15*. Fifteen hops land on *19*."],
+        [58.0, 61.0, "They publish 8 and 19. Eve sees both."],
+        [61.2, 64.6, "Alice hops 6 times by 19. Bob hops 15 times by 8."],
+        [64.8, 68.6, "Both land on *2*. That's their shared secret."],
+        [69.3, 72.6, "Alice computes (5¹⁵)⁶. Bob computes (5⁶)¹⁵."],
+        [72.8, 77.6, "Both equal *5⁹⁰*. Order doesn't matter, like paint in a pot."],
+        [78.3, 81.4, "Eve has 5, 8 and 19. She needs *a* or *b*."],
+        [81.6, 85.0, "Undoing the power is the *discrete logarithm*."],
+        [85.2, 88.4, "On a 23-hour clock she finds it in *six tries*."],
+        [88.6, 92.6, "Real groups use a *2048-bit* prime. Best attacks: about *2¹¹²* steps."],
+        [93.3, 96.6, "This prime is from RFC 3526, built from the digits of *π*."],
+        [96.8, 100.2, "Two 256-bit secrets. Two public numbers, 617 digits each."],
+        [100.4, 103.8, "Both sides compute the *same* 2048-bit secret."],
+        [104.0, 107.0, "One catch: DH alone can't tell you *who* is on the line."],
+        [107.2, 110.2, "So HTTPS *signs* the exchange, usually on elliptic curves."],
+      ];
+      HFKit.captions({ lines: LINES, duration: 113.5 });
+    })();
+  </script>
+</template>

@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>Elliptic Curves, explained</title>
+    <!-- shared/ is a gitignored copy of the repo-root shared/, refreshed by `npm run sync` (HyperFrames refuses ../ paths and won't serve symlinks). Edit only the root copy; run `npm run sync:watch` while previewing if you edit shared/. Never use "../" paths. -->
+    <link rel="stylesheet" href="shared/css/base.css" />
+    <script src="shared/lib/gsap.min.js"></script>
+    <script src="assets/narration/timing.js"></script>
+    <script src="shared/js/hf-kit.js"></script>
+    <script src="assets/ec.js"></script>
+    <style>
+      /* Grain: ceil(duration / 0.5) - 1 iterations. */
+      :root { --grain-iterations: 226; }
+
+      #ver { position: absolute; right: 120px; top: 104px; z-index: 20; font: 500 18px/1.5 var(--font-mono); color: var(--muted); text-align: right; }
+      #ver b { color: var(--green); font-weight: 600; }
+
+      .side { right: 80px; width: 480px; }
+      .panel .lbl { font: 600 20px/1 var(--font-mono); letter-spacing: 0.2em; color: var(--muted); }
+      .panel .ln { margin-top: 14px; font: 600 28px/1.35 var(--font-mono); color: var(--ink); white-space: nowrap; }
+      .panel .ln .k { color: var(--amber); }
+      .panel .ln .c { color: var(--cyan); }
+      .panel .ln .v { color: var(--violet); }
+      .panel .ln .g { color: var(--green); }
+      .panel .ln .m { color: var(--muted); font-weight: 500; }
+      .panel .big { margin-top: 12px; font: 800 44px/1.1 var(--font-mono); letter-spacing: -0.02em; white-space: nowrap; }
+
+      #eq { top: 300px; }
+      #eq .big .k { color: var(--amber); }
+      #addp, #dblp { top: 300px; }
+      #fieldp { top: 300px; }
+      #mulp { top: 300px; }
+      #mulp .bits { margin-top: 16px; display: flex; gap: 10px; }
+      #mulp .bits i { width: 50px; height: 58px; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: #162033; font: 800 32px/1 var(--font-mono); font-style: normal; color: #475569; }
+      #mulp .bits i.done { background: #1d4e63; color: #e0f2fe; }
+      #mulp .bits i.cur { background: var(--amber); color: #1a1205; }
+      #mulp .op { margin-top: 18px; font: 800 40px/1 var(--font-display); letter-spacing: -0.02em; }
+      #trapp { top: 300px; }
+      #trapp .big.r { color: var(--red); }
+      #secp { left: 260px; right: 260px; top: 250px; padding: 34px 44px; }
+      #secp .row { display: flex; align-items: baseline; gap: 26px; margin-top: 18px; }
+      #secp .row .t { width: 250px; font: 600 22px/1.3 var(--font-mono); letter-spacing: 0.06em; color: var(--muted); }
+      #secp .row .h { font: 700 27px/1.35 var(--font-mono); color: var(--ink); word-break: break-all; flex: 1; }
+      #secp .row.pub .h { color: var(--cyan); }
+      #secp .row.cost .h { font: 800 46px/1 var(--font-display); color: var(--red); letter-spacing: -0.02em; }
+      #alice { left: 90px; top: 330px; width: 420px; }
+      #bob { right: 90px; top: 330px; width: 420px; }
+      #alice .lbl { color: var(--cyan); } #bob .lbl { color: var(--violet); }
+      #x25519 { position: absolute; left: 0; right: 0; top: 420px; text-align: center; z-index: 20; font: 600 32px/1.5 var(--font-mono); color: var(--muted); }
+      #x25519 b { color: var(--green); font-weight: 600; }
+      #sigp { right: 50px; top: 230px; width: 600px; padding: 24px 30px; }
+      #sigp .ln { font-size: 26px; margin-top: 12px; }
+
+      .chiprail-box { position: absolute; right: 100px; top: 12px; width: 1060px; height: 200px; z-index: 20; }
+      .hash-box { position: absolute; left: 300px; right: 300px; top: 30px; height: 190px; z-index: 20; }
+      .hash-box.two { top: 200px; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="142.3" data-design-start="0" data-design-duration="113.5" data-width="1920" data-height="1080">
+      <!-- 3D world: assets/world.js -->
+      <canvas id="gl" class="clip" data-start="0" data-duration="142.3" data-design-start="0" data-design-duration="113.5" data-track-index="0" width="1920" height="1080"></canvas>
+
+      <!-- Chapter kickers (HFKit.kickers animates every .kicker) -->
+      <div id="ch1" class="kicker clip" data-start="17.65" data-duration="16.63" data-design-start="14.2" data-design-duration="10.6" data-track-index="1"><div class="k-num">01 · Shape</div><div class="k-title">The curve</div><div class="k-sub">y² = x³ + ax + b</div></div>
+      <div id="ch2" class="kicker clip" data-start="34.94" data-duration="12.23" data-design-start="25.2" data-design-duration="11.6" data-track-index="1"><div class="k-num">02 · Geometry</div><div class="k-title">Adding points</div><div class="k-sub">chord, then flip</div></div>
+      <div id="ch3" class="kicker clip" data-start="47.57" data-duration="6.7" data-design-start="37.2" data-design-duration="6.6" data-track-index="1"><div class="k-num">03 · Geometry</div><div class="k-title">Doubling</div><div class="k-sub">tangent, then flip</div></div>
+      <div id="ch4" class="kicker clip" data-start="54.67" data-duration="16.19" data-design-start="44.2" data-design-duration="13.1" data-track-index="1"><div class="k-num">04 · Finite field</div><div class="k-title">Mod p</div><div class="k-sub">whole numbers that wrap at 67</div></div>
+      <div id="ch5" class="kicker clip" data-start="71.19" data-duration="13.52" data-design-start="57.6" data-design-duration="11.2" data-track-index="1"><div class="k-num">05 · Scalar mult</div><div class="k-title">k · G</div><div class="k-sub">double-and-add</div></div>
+      <div id="ch6" class="kicker clip" data-start="85.11" data-duration="14.58" data-design-start="69.2" data-design-duration="10.6" data-track-index="1"><div class="k-num">06 · Hardness</div><div class="k-title">Trapdoor</div><div class="k-sub">k → k·G easy · k·G → k hard</div></div>
+      <div id="ch7" class="kicker clip" data-start="100.37" data-duration="16.37" data-design-start="80.2" data-design-duration="13.2" data-track-index="1"><div class="k-num">07 · ECDH</div><div class="k-title">Key exchange</div><div class="k-sub">a·(b·G) = b·(a·G)</div></div>
+      <div id="ch8" class="kicker clip" data-start="120.63" data-duration="18.57" data-design-start="96.2" data-design-duration="14.2" data-track-index="1"><div class="k-num">08 · ECDSA</div><div class="k-title">Signatures</div><div class="k-sub">sign with d · verify with Q</div></div>
+
+      <div id="ver" class="clip" data-start="18.26" data-duration="16.02" data-design-start="14.6" data-design-duration="10.2" data-track-index="2"><span>every value computed live</span><br /><b>✓ secp256k1 + X25519 (RFC 7748) vectors</b></div>
+
+      <div id="eq" class="panel side clip" data-start="18.6" data-duration="15.68" data-design-start="14.8" data-design-duration="10" data-track-index="2">
+        <div class="lbl">THE CURVE</div>
+        <div class="big">y² = x³ <span class="k">+ ax + b</span></div>
+        <div class="ln"><span class="m">a =</span> <span class="k" id="eqA">0.00</span> &nbsp; <span class="m">b =</span> <span class="k" id="eqB">7.00</span></div>
+        <div class="ln" id="eqD"></div>
+        <div class="ln" id="eqN">one piece</div>
+      </div>
+
+      <div id="addp" class="panel side clip" data-start="35.45" data-duration="11.71" data-design-start="25.6" data-design-duration="11.2" data-track-index="2">
+        <div class="lbl">P + Q</div>
+        <div class="ln" id="adP"></div>
+        <div class="ln" id="adQ"></div>
+        <div class="ln" id="adL"></div>
+        <div class="ln" id="adX"></div>
+        <div class="ln" id="adS"></div>
+      </div>
+      <div id="dblp" class="panel side clip" data-start="47.77" data-duration="6.5" data-design-start="37.4" data-design-duration="6.4" data-track-index="2">
+        <div class="lbl">P + P = 2P</div>
+        <div class="ln" id="dbP"></div>
+        <div class="ln" id="dbL"></div>
+        <div class="ln" id="dbS"></div>
+      </div>
+
+      <div id="fieldp" class="panel side clip" data-start="59.44" data-duration="11.31" data-design-start="47.6" data-design-duration="9.6" data-track-index="2">
+        <div class="lbl">OVER F<sub>67</sub></div>
+        <div class="ln"><span class="m">x, y ∈</span> 0 … 66</div>
+        <div class="ln" id="fdN"></div>
+        <div class="ln" id="fdO"></div>
+        <div class="ln" id="fdG"></div>
+      </div>
+
+      <div id="mulp" class="panel side clip" data-start="74.81" data-duration="9.9" data-design-start="60.8" data-design-duration="8" data-track-index="2">
+        <div class="lbl">53 IN BINARY</div>
+        <div class="bits" id="mulBits"></div>
+        <div class="op" id="mulOp">start at G</div>
+        <div class="ln" id="mulPt"></div>
+      </div>
+
+      <div id="trapp" class="panel side clip" data-start="85.51" data-duration="7.82" data-design-start="69.6" data-design-duration="6.4" data-track-index="2">
+        <div class="lbl">FORWARD</div>
+        <div class="big">8 hops</div>
+        <div class="lbl" style="margin-top: 26px">BACKWARD</div>
+        <div class="big r" id="trTries">0 tries</div>
+      </div>
+
+      <div id="secp" class="panel clip" data-start="93.66" data-duration="6.03" data-design-start="76.2" data-design-duration="3.6" data-track-index="2">
+        <div class="lbl">SECP256K1 · THE REAL THING</div>
+        <div class="row"><div class="t">private key k</div><div class="h" id="spK"></div></div>
+        <div class="row pub"><div class="t">public k·G (x)</div><div class="h" id="spX"></div></div>
+        <div class="row cost"><div class="t">recover k</div><div class="h">≈ 2¹²⁸ steps</div></div>
+      </div>
+
+      <div id="alice" class="panel clip" data-start="100.9" data-duration="15.83" data-design-start="80.6" data-design-duration="12.8" data-track-index="2">
+        <div class="lbl">ALICE</div>
+        <div class="ln" id="alA"></div>
+        <div class="ln" id="alP"></div>
+        <div class="ln" id="alS"></div>
+      </div>
+      <div id="bob" class="panel clip" data-start="101.15" data-duration="15.58" data-design-start="80.8" data-design-duration="12.6" data-track-index="2">
+        <div class="lbl">BOB</div>
+        <div class="ln" id="boB"></div>
+        <div class="ln" id="boP"></div>
+        <div class="ln" id="boS"></div>
+      </div>
+
+      <div id="x25519" class="clip" data-start="117.11" data-duration="3.66" data-design-start="93.7" data-design-duration="2.6" data-track-index="2"><b>✓ X25519, RFC 7748 vector: both sides match</b></div>
+
+      <div id="sigp" class="panel clip" data-start="121.16" data-duration="18.05" data-design-start="96.6" data-design-duration="13.8" data-track-index="2">
+        <div class="lbl">ECDSA · TOY CURVE, n = 79</div>
+        <div class="ln" id="sgZ"></div>
+        <div class="ln" id="sgD"></div>
+        <div class="ln" id="sgR"></div>
+        <div class="ln" id="sgS"></div>
+        <div class="ln" id="sgU"></div>
+        <div class="ln" id="sgV"></div>
+      </div>
+
+      <div id="finale" class="finale clip" data-start="139.4" data-duration="2.9" data-design-start="110.6" data-design-duration="2.9" data-track-index="2">
+        <div class="l1"><span class="w">Easy forward.</span> <span class="w">Hard back.</span> <span class="w"><b>Elliptic curves.</b></span></div>
+        <div class="l2">y² = x³ + 7</div>
+      </div>
+
+      <!-- Registry blocks (shared/components) -->
+      <div id="headline-slam" data-composition-id="headline-slam" data-composition-src="shared/components/headline-slam.html"
+        data-start="12.65" data-duration="4.7" data-design-start="9.2" data-design-duration="4.7" data-track-index="3" data-track-kind="graphics" data-width="1920" data-height="1080"
+        data-variable-values='{"text":"Elliptic Curves","accent_word_index":-1,"accent":"blue","shadow":true}'></div>
+
+      <div class="chiprail-box">
+        <div id="state-chip-rail" data-composition-id="state-chip-rail" data-composition-src="shared/components/state-chip-rail.html"
+          data-start="100.66" data-duration="16.08" data-design-start="80.4" data-design-duration="13" data-track-index="3" data-track-kind="graphics"
+          data-variable-values='{"states":"Secret,Publish,Combine,Shared","times":"4.08,8.23,12.82","accent":"blue","exit":"fade"}' data-design-times="3.3,6.8,10.2"></div>
+      </div>
+
+      <!-- X25519 shared secret, RFC 7748 §6.1, in two lines of 32 (real value: EC.RFC7748.shared, recomputed and checked by EC.X_OK) -->
+      <div class="hash-box">
+        <div id="secret-1" data-composition-id="scramble-reveal" data-composition-src="shared/components/scramble-reveal.html"
+          data-start="116.97" data-duration="3.52" data-design-start="93.6" data-design-duration="2.5" data-track-index="3" data-track-kind="graphics"
+          data-variable-values='{"text":"4A5D9D5BA4CE2DE1728E3BF480350F25","accent":"blue","style":"terminal","exit":"fade"}'></div>
+      </div>
+      <div class="hash-box two">
+        <div id="secret-2" data-composition-id="scramble-reveal" data-composition-src="shared/components/scramble-reveal.html"
+          data-start="117.25" data-duration="3.24" data-design-start="93.8" data-design-duration="2.3" data-track-index="3" data-track-kind="graphics"
+          data-variable-values='{"text":"E07E21C947D19E3376F09B3C1E161742","accent":"blue","style":"terminal","exit":"fade"}'></div>
+      </div>
+
+      <!-- Voiceover: scripts/narrate.py (Fish clone) -->
+      <audio id="vo" class="clip" data-start="0" data-duration="142.3" data-track-index="5" data-volume="1" src="assets/narration/vo.wav"></audio>
+
+      <!-- Burned-in captions: lines + timings live in compositions/captions.html -->
+      <div id="captions" data-composition-id="captions" data-composition-src="compositions/captions.html"
+        data-start="0" data-duration="142.3" data-design-start="0" data-design-duration="113.5" data-track-index="4" data-track-kind="captions" data-width="1920" data-height="1080"></div>
+
+      <div id="hf-vignette" data-layout-ignore data-layout-allow-occlusion></div>
+      <div id="grain-overlay" data-layout-ignore data-layout-allow-occlusion><div class="grain-texture" data-layout-ignore></div></div>
+    </div>
+
+    <script>
+      window.__hf = window.__hf || {};
+      window.__hf.buildReady = window.__hf.buildReady || {};
+      window.__hf.buildReady.world = new Promise((res) => (window.__worldReady = res));
+      window.__timelines = window.__timelines || {};
+
+      (function () {
+        const C = window.EC, R = C.real, TOY = C.TOY;
+        const tl = gsap.timeline({ paused: true });
+        const blurIn = (sel, at, d) => HFKit.blurIn(tl, sel, at, d);
+        const out = (sel, at, d) => HFKit.blurOut(tl, sel, at, d);
+        const $ = (s) => document.querySelector(s);
+        const f2 = (v) => (v < 0 ? "−" : "") + Math.abs(v).toFixed(2);
+        const pt = (p) => `(${f2(p[0])}, ${f2(p[1])})`;
+        const ip = (P) => `(${P.x}, ${P.y})`;
+        const set = (id, html) => ($(id).innerHTML = html);
+        const linesIn = (sels, at, gap) => sels.forEach((s, i) => tl.fromTo(s, { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: 0.45, ease: "expo.out" }, at + i * gap));
+        // Times below match assets/world.js.
+
+        HFKit.kickers(tl);
+
+        if (!C.OK) $("#ver b").textContent = "✗ self-check failed";
+        [...document.querySelectorAll("#ver > span, #ver > b")].forEach((c, i) => blurIn(c, 14.7 + i * 0.12));
+        out("#ver > span, #ver > b", 24.4);
+
+        // ── 1 · the curve: live a, b (same keyframes as the world: EC.abAt)
+        linesIn(["#eq .lbl", "#eq .big", "#eq .ln"], 14.9, 0.1);
+        const ab = { t: 14 };
+        const showAB = () => {
+          const [a, b] = C.abAt(ab.t);
+          $("#eqA").textContent = f2(a); $("#eqB").textContent = f2(b);
+          const disc = 4 * a ** 3 + 27 * b ** 2;
+          $("#eqD").innerHTML = `<span class="m">4a³ + 27b² =</span> ${Math.round(disc)}`;
+          $("#eqN").innerHTML = disc < 0 ? `<span class="v">two pieces</span>` : `<span class="c">one piece</span>`;
+        };
+        tl.fromTo(ab, { t: 14 }, { t: 24.8, duration: 10.8, ease: "none", onUpdate: showAB }, 14);
+        tl.to("#eq .lbl, #eq .big, #eq .ln", { opacity: 0, duration: 0.3, ease: "power2.in" }, 24.4);
+
+        // ── 2 · P + Q
+        set("#adP", `<span class="c">P</span> ${pt(R.P)}`);
+        set("#adQ", `<span class="c">Q</span> ${pt(R.Q)}`);
+        set("#adL", `<span class="k">λ</span> = Δy / Δx = ${f2(R.mPQ)}`);
+        set("#adX", `<span class="m">x = λ² − x<sub>P</sub> − x<sub>Q</sub></span>`);
+        set("#adS", `<span class="g">P+Q</span> ${pt(R.S)}`);
+        tl.fromTo("#addp .lbl", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 25.7);
+        linesIn(["#adP"], 25.9, 0); linesIn(["#adQ"], 26.6, 0); linesIn(["#adL", "#adX"], 29.0, 0.4); linesIn(["#adS"], 33.2, 0);
+        tl.to("#addp > *", { opacity: 0, duration: 0.3, ease: "power2.in" }, 36.4);
+
+        // ── 3 · 2P
+        set("#dbP", `<span class="c">P</span> ${pt(R.D)}`);
+        set("#dbL", `<span class="k">λ</span> = 3x² / 2y = ${f2(R.mD)}`);
+        set("#dbS", `<span class="g">2P</span> ${pt(R.D2)}`);
+        tl.fromTo("#dblp .lbl", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 37.5);
+        linesIn(["#dbP"], 37.6, 0); linesIn(["#dbL"], 38.5, 0); linesIn(["#dbS"], 41.7, 0);
+        tl.to("#dblp > *", { opacity: 0, duration: 0.3, ease: "power2.in" }, 43.4);
+
+        // ── 4 · mod p
+        set("#fdN", `<span class="c">${TOY.points.length}</span> points <span class="m">+ O at infinity</span>`);
+        set("#fdO", `= <span class="k">${TOY.n}</span> <span class="m">· a prime</span>`);
+        set("#fdG", `<span class="m">G =</span> ${ip(TOY.G)} <span class="m">· 3G =</span> ${ip(TOY.cycle[3])}`);
+        linesIn(["#fieldp .lbl", "#fieldp .ln:nth-of-type(2)"], 47.8, 0.1);
+        linesIn(["#fdN", "#fdO"], 51.2, 0.5); linesIn(["#fdG"], 54.5, 0);
+        tl.to("#fieldp > *", { opacity: 0, duration: 0.3, ease: "power2.in" }, 56.9);
+
+        // ── 5 · 53·G by double-and-add (hop i starts at 61.2 + 0.85 i, lands 0.6 s later)
+        const HOP0 = 61.2, HOP_DUR = 0.85, trace = C.scalarTrace, bits = C.SCALAR.toString(2);
+        const bitEls = [...bits].map((b) => { const i = document.createElement("i"); i.textContent = b; $("#mulBits").appendChild(i); return i; });
+        linesIn(["#mulp .lbl", "#mulBits", "#mulp .op", "#mulPt"], 60.9, 0.08);
+        tl.set("#mulPt", { innerHTML: `1·G = ${ip(TOY.G)}` }, 60.8);
+        tl.set(bitEls[0], { className: "cur" }, 60.8);
+        trace.forEach((s, i) => {
+          const at = HOP0 + i * HOP_DUR, k = C.kOf(s.to);
+          tl.set("#mulOp", { textContent: s.op === "dbl" ? "double" : "add G", color: s.op === "dbl" ? "#67e8f9" : "#fbbf24" }, at);
+          bitEls.forEach((el, j) => tl.set(el, { className: j < s.bit ? "done" : j === s.bit ? "cur" : "" }, at));
+          tl.set("#mulPt", { innerHTML: `${k}·G = ${ip(s.to)}` }, at + 0.6);
+        });
+        tl.set(bitEls, { className: "done" }, HOP0 + trace.length * HOP_DUR - 0.2);
+        tl.set("#mulOp", { textContent: `${trace.length} hops`, color: "#86efac" }, HOP0 + trace.length * HOP_DUR - 0.2);
+        tl.to("#mulp > *", { opacity: 0, duration: 0.3, ease: "power2.in" }, 68.5);
+
+        // ── 6 · trapdoor: brute-force counter (WALK0 = 72.6, one try every 0.056 s), then secp256k1
+        linesIn(["#trapp .lbl:nth-of-type(1)", "#trapp .big:nth-of-type(2)"], 69.7, 0.1);
+        linesIn(["#trapp .lbl:nth-of-type(3)", "#trTries"], 72.5, 0.1);
+        const tries = { n: 0 };
+        tl.fromTo(tries, { n: 0 }, { n: Number(C.SCALAR), duration: (Number(C.SCALAR) - 1) * 0.056, ease: "none", onUpdate: () => ($("#trTries").textContent = Math.max(1, Math.floor(tries.n)) + " tries") }, 72.6);
+        tl.to("#trapp > *", { opacity: 0, duration: 0.3, ease: "power2.in" }, 75.7);
+        const kh = C.hex(C.secp.k), xh = C.hex(C.secp.P.x);
+        set("#spK", kh.slice(0, 32) + "<br />" + kh.slice(32));
+        set("#spX", xh.slice(0, 32) + "<br />" + xh.slice(32));
+        linesIn(["#secp .lbl", "#secp .row:nth-of-type(2)", "#secp .row.pub", "#secp .row.cost"], 76.3, 0.35);
+        tl.to("#secp > *", { opacity: 0, duration: 0.3, ease: "power2.in" }, 79.5);
+
+        // ── 7 · ECDH
+        const E = C.ecdh;
+        set("#alA", `secret <span class="c">a = ${E.a}</span>`);
+        set("#alP", `<span class="m">A = a·G =</span> ${ip(E.A)}`);
+        set("#alS", `<span class="m">a·B =</span> <span class="k">${ip(E.S1)}</span>`);
+        set("#boB", `secret <span class="v">b = ${E.b}</span>`);
+        set("#boP", `<span class="m">B = b·G =</span> ${ip(E.B)}`);
+        set("#boS", `<span class="m">b·A =</span> <span class="k">${ip(E.S2)}</span>`);
+        linesIn(["#alice .lbl", "#alA"], 80.7, 0.15); linesIn(["#bob .lbl", "#boB"], 80.9, 0.15);
+        linesIn(["#alP"], 84.7, 0); linesIn(["#boP"], 85.1, 0);
+        linesIn(["#alS"], 88.6, 0); linesIn(["#boS"], 89.8, 0);
+        tl.to("#alice > *, #bob > *", { opacity: 0, duration: 0.3, ease: "power2.in" }, 93.1);
+        if (!C.X_OK) $("#x25519 b").textContent = "✗ X25519 check failed";
+        blurIn("#x25519 > b", 93.8);
+        out("#x25519 > b", 96.0);
+
+        // ── 8 · ECDSA (toy curve, n = 79)
+        const S = C.ecdsa;
+        set("#sgZ", `<span class="k">z</span> = SHA-256(“hello”) mod 79 = ${S.z}`);
+        set("#sgD", `<span class="v">d</span> = ${S.d} <span class="m">· Q = d·G =</span> ${ip(S.Q)}`);
+        set("#sgR", `<span class="k">k</span> = ${S.k} <span class="m">· R = k·G →</span> r = ${S.r}`);
+        set("#sgS", `<span class="k">s</span> = k⁻¹(z + r·d) = ${S.s}`);
+        set("#sgU", `<span class="c">u₁</span> = z/s = ${S.u1} <span class="m">·</span> <span class="v">u₂</span> = r/s = ${S.u2}`);
+        set("#sgV", `<span class="m">u₁G + u₂Q =</span> ${ip(S.V)} <span class="g">${S.ok ? "✓ x = r" : "✗"}</span>`);
+        linesIn(["#sigp .lbl", "#sgZ"], 96.7, 0.15); linesIn(["#sgD"], 97.8, 0); linesIn(["#sgR"], 100.0, 0); linesIn(["#sgS"], 101.4, 0);
+        linesIn(["#sgU"], 103.2, 0); linesIn(["#sgV"], 105.4, 0);
+        tl.to("#sigp > *", { opacity: 0, duration: 0.3, ease: "power2.in" }, 110.1);
+
+        HFKit.finale(tl, 110.6, "#finale");
+
+        tl.set({}, {}, 113.5);
+        window.__timelines["main"] = HFKit.voiced(tl); // design time -> voiceover film time
+      })();
+    </script>
+    <script type="module">
+      import { boot } from "./assets/world.js";
+      boot().then(() => window.__worldReady(), (e) => { console.error(e); window.__worldReady(); });
+    </script>
+  </body>
+</html>

@@ -11,7 +11,8 @@
   // Every .kicker clip: lines arrive staggered at data-start, leave together 0.3 s before its end.
   function kickers(tl, selector = ".kicker") {
     document.querySelectorAll(selector).forEach((k) => {
-      const s = parseFloat(k.dataset.start), d = parseFloat(k.dataset.duration);
+      // design seconds (the main timeline is in design time; data-start may be voice-retimed film time)
+      const s = parseFloat(k.dataset.designStart ?? k.dataset.start), d = parseFloat(k.dataset.designDuration ?? k.dataset.duration);
       [...k.children].forEach((c, i) => blurIn(tl, c, s + 0.05 + i * 0.09, 0.45));
       [...k.children].forEach((c) => blurOut(tl, c, s + d - 0.3));
     });
@@ -27,8 +28,39 @@
 
   // Burned-in captions. lines: [[start, end, "text with *accent* words"], ...].
   // Builds into `host` and registers window.__timelines[id]. Retime lines to a voiceover later.
+  // ── Voiceover timing (window.__VO from assets/narration/timing.js, written by scripts/narrate.py).
+  // Episodes are authored in design seconds; the voice stretches segments, so film time maps to design time piecewise-linearly.
+  function toDesign(t) {
+    const V = window.__VO;
+    if (!V) return t;
+    const k = V.knots; // [[film, design], ...]
+    if (t <= k[0][0]) return t;
+    for (let i = 1; i < k.length; i++) {
+      if (t <= k[i][0]) {
+        const [f0, d0] = k[i - 1], [f1, d1] = k[i];
+        return f1 > f0 ? d0 + ((d1 - d0) * (t - f0)) / (f1 - f0) : d1;
+      }
+    }
+    const l = k[k.length - 1];
+    return l[1] + (t - l[0]);
+  }
+  // Wrap a design-time timeline so it plays in film time: one linear-in-film tween of its playhead, eased by the voice map.
+  function voiced(tl) {
+    const V = window.__VO;
+    if (!V) return tl;
+    const D = tl.duration(), F = V.duration;
+    const outer = gsap.timeline({ paused: true });
+    outer.fromTo(tl, { time: 0 }, { time: D, duration: F, ease: (p) => Math.min(D, toDesign(p * F)) / D, immediateRender: false, lazy: false, overwrite: false });
+    return outer;
+  }
+
   function captions({ lines, duration, host = document.getElementById("captions-root"), id = "captions", ink = "#f1f5ff", accent = "#67e8f9" }) {
     const tl = gsap.timeline({ paused: true });
+    const V = window.__VO;
+    if (V && V.lines && V.lines.length === lines.length) {
+      lines = lines.map(([, , text], n) => [V.lines[n][0], V.lines[n][1], text]);
+      duration = V.duration;
+    }
     lines.forEach(([s, e, text], n) => {
       const g = document.createElement("div");
       g.className = "cap"; g.id = "cap-" + n;
@@ -64,5 +96,5 @@
     return tl;
   }
 
-  window.HFKit = { blurIn, blurOut, kickers, finale, captions };
+  window.HFKit = { blurIn, blurOut, kickers, finale, captions, toDesign, voiced };
 })();

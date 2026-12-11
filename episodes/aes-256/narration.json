@@ -1,0 +1,18 @@
+{
+  "notes": "What the voice says where it differs from the caption (key = caption text without *). Run: python3 -I scripts/narrate.py episodes/aes-256",
+  "say": {
+    "The Advanced Encryption Standard, with a 256-bit key.": "The Advanced Encryption Standard, with a two-hundred-fifty-six-bit key.",
+    "AES encrypts data in blocks of 16 bytes.": "AES encrypts data in blocks of sixteen bytes.",
+    "Our block: “Attack at dawn!!” — sixteen characters.": "Our block: Attack at dawn! Sixteen characters.",
+    "The bytes fill a 4 × 4 grid called the state.": "The bytes fill a four by four grid called the state.",
+    "The key is 256 bits: 32 bytes.": "The key is two hundred fifty-six bits: thirty-two bytes.",
+    "Key expansion stretches it into 15 round keys.": "Key expansion stretches it into fifteen round keys.",
+    "That's 1.2 × 10⁷⁷ possible keys to search.": "That's one point two times ten to the seventy-seven possible keys to search.",
+    "Round 0: AddRoundKey.": "Round zero: AddRoundKey.",
+    "XOR with key 0: a bit flips wherever the key bit is 1.": "XOR with key zero: a bit flips wherever the key bit is one.",
+    "AddRoundKey again, this time with key 1.": "AddRoundKey again, this time with key one.",
+    "AES-256 runs 14 rounds.": "AES-256 runs fourteen rounds.",
+    "Out comes the ciphertext: 16 bytes that look random.": "Out comes the ciphertext: sixteen bytes that look random.",
+    "Encrypt both: 63 of 128 output bits flip.": "Encrypt both: sixty-three of a hundred and twenty-eight output bits flip."
+  }
+}

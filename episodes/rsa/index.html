@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>RSA, explained</title>
+    <!-- shared/ is a gitignored copy of the repo-root shared/, refreshed by `npm run sync` (HyperFrames refuses ../ paths and won't serve symlinks). Edit only the root copy; run `npm run sync:watch` while previewing if you edit shared/. Never use "../" paths. -->
+    <link rel="stylesheet" href="shared/css/base.css" />
+    <script src="shared/lib/gsap.min.js"></script>
+    <script src="shared/js/hf-kit.js"></script>
+    <script src="assets/rsa.js"></script>
+    <style>
+      /* Grain: ceil(duration / 0.5) - 1 iterations. */
+      :root { --grain-iterations: 226; }
+
+      #ver { position: absolute; right: 120px; top: 104px; z-index: 20; font: 500 18px/1.5 var(--font-mono); color: var(--muted); text-align: right; }
+      #ver b { color: var(--green); font-weight: 600; }
+
+      .side { right: 80px; width: 500px; }
+      .panel .lbl { font: 600 20px/1 var(--font-mono); letter-spacing: 0.2em; color: var(--muted); }
+      .panel .ln { margin-top: 14px; font: 600 28px/1.35 var(--font-mono); color: var(--ink); white-space: nowrap; }
+      .panel .ln .k { color: var(--amber); }
+      .panel .ln .c { color: var(--cyan); }
+      .panel .ln .v { color: var(--violet); }
+      .panel .ln .g { color: var(--green); }
+      .panel .ln .r { color: var(--red); }
+      .panel .ln .m { color: var(--muted); font-weight: 500; }
+      .panel .big { margin-top: 12px; font: 800 44px/1.1 var(--font-mono); letter-spacing: -0.02em; white-space: nowrap; }
+
+      #primep, #phip, #encp, #decp, #whyp, #sigp { top: 300px; }
+      .bits { margin-top: 16px; display: flex; gap: 8px; }
+      .bits i { width: 46px; height: 54px; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: #162033; font: 800 30px/1 var(--font-mono); font-style: normal; color: #475569; }
+      #decBits { gap: 5px; } #decBits i { width: 32px; height: 46px; border-radius: 8px; font-size: 24px; }
+      .bits i.done { background: #1d4e63; color: #e0f2fe; }
+      .bits i.cur { background: var(--amber); color: #1a1205; }
+      .op { margin-top: 18px; font: 800 40px/1 var(--font-display); letter-spacing: -0.02em; }
+      #keyp { left: 460px; right: 460px; top: 250px; padding: 30px 40px; text-align: center; }
+      #keyp .ln { white-space: normal; }
+      #realp { left: 200px; right: 200px; top: 280px; padding: 30px 44px; }
+      #realp .row { display: flex; align-items: baseline; gap: 26px; margin-top: 16px; }
+      #realp .row .t { width: 260px; font: 600 22px/1.3 var(--font-mono); letter-spacing: 0.06em; color: var(--muted); }
+      #realp .row .h { font: 700 26px/1.35 var(--font-mono); color: var(--ink); word-break: break-all; flex: 1; }
+      #realp .row.pub .h { color: var(--cyan); }
+      #realp .row.priv .h { color: var(--amber); }
+      #realp .row .h .m { color: var(--muted); font-weight: 500; }
+      #match { position: absolute; left: 0; right: 0; top: 470px; text-align: center; z-index: 20; font: 600 32px/1.5 var(--font-mono); color: var(--muted); }
+      #match b { color: var(--green); font-weight: 600; }
+
+      .hash-box { position: absolute; left: 300px; right: 300px; top: 30px; height: 190px; z-index: 20; }
+      .hash-box.two { top: 200px; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="113.5" data-width="1920" data-height="1080">
+      <!-- 3D world: assets/world.js -->
+      <canvas id="gl" class="clip" data-start="0" data-duration="113.5" data-track-index="0" width="1920" height="1080"></canvas>
+
+      <!-- Chapter kickers (HFKit.kickers animates every .kicker) -->
+      <div id="ch1" class="kicker clip" data-start="14.2" data-duration="10.6" data-track-index="1"><div class="k-num">01 · Setup</div><div class="k-title">Two primes</div><div class="k-sub">n = p × q</div></div>
+      <div id="ch2" class="kicker clip" data-start="25.2" data-duration="10.6" data-track-index="1"><div class="k-num">02 · Secret count</div><div class="k-title">Totient</div><div class="k-sub">φ(n) = (p − 1)(q − 1)</div></div>
+      <div id="ch3" class="kicker clip" data-start="36.2" data-duration="10.6" data-track-index="1"><div class="k-num">03 · Keys</div><div class="k-title">Lock and key</div><div class="k-sub">e · d ≡ 1 (mod φ)</div></div>
+      <div id="ch4" class="kicker clip" data-start="47.2" data-duration="11.6" data-track-index="1"><div class="k-num">04 · Encrypt</div><div class="k-title">Lock it</div><div class="k-sub">c = mᵉ mod n</div></div>
+      <div id="ch5" class="kicker clip" data-start="59.2" data-duration="12.6" data-track-index="1"><div class="k-num">05 · Decrypt</div><div class="k-title">Unlock it</div><div class="k-sub">m = cᵈ mod n</div></div>
+      <div id="ch6" class="kicker clip" data-start="72.2" data-duration="10.6" data-track-index="1"><div class="k-num">06 · Why</div><div class="k-title">Coming back around</div><div class="k-sub">Euler's theorem</div></div>
+      <div id="ch7" class="kicker clip" data-start="83.2" data-duration="9.6" data-track-index="1"><div class="k-num">07 · Signatures</div><div class="k-title">Sign and verify</div><div class="k-sub">s = mᵈ · sᵉ = m</div></div>
+      <div id="ch8" class="kicker clip" data-start="93.2" data-duration="7.0" data-track-index="1"><div class="k-num">08 · Real world</div><div class="k-title">2048 bits</div><div class="k-sub">e = 65537</div></div>
+      <div id="ch9" class="kicker clip" data-start="104.0" data-duration="6.4" data-track-index="1"><div class="k-num">09 · In practice</div><div class="k-title">Hard to factor</div><div class="k-sub">and always padded</div></div>
+
+      <div id="ver" class="clip" data-start="14.6" data-duration="10.2" data-track-index="2"><span>every value computed live</span><br /><b>✓ 2048-bit key round-trips</b></div>
+
+      <div id="primep" class="panel side clip" data-start="14.6" data-duration="10.2" data-track-index="2">
+        <div class="lbl">THE MODULUS</div>
+        <div class="ln" id="prP"></div>
+        <div class="ln" id="prQ"></div>
+        <div class="ln" id="prN"></div>
+        <div class="lbl" style="margin-top: 26px">FACTOR 3233</div>
+        <div class="big" id="prTry"></div>
+      </div>
+
+      <div id="phip" class="panel side clip" data-start="25.4" data-duration="10.2" data-track-index="2">
+        <div class="lbl">k → (k mod 61, k mod 53)</div>
+        <div class="big" id="phK"></div>
+        <div class="ln" id="phBad"></div>
+        <div class="ln" id="phPhi"></div>
+      </div>
+
+      <div id="keyp" class="panel clip" data-start="36.4" data-duration="10.2" data-track-index="2">
+        <div class="lbl">PUBLIC · PRIVATE</div>
+        <div class="ln" id="kyE"></div>
+        <div class="ln" id="kyEq"></div>
+        <div class="ln" id="kyD"></div>
+      </div>
+
+      <div id="encp" class="panel side clip" data-start="47.4" data-duration="11.2" data-track-index="2">
+        <div class="lbl">LOCK · 65¹⁷ MOD 3233</div>
+        <div class="bits" id="encBits"></div>
+        <div class="op" id="encOp">start at 65</div>
+        <div class="ln" id="encV"></div>
+      </div>
+
+      <div id="decp" class="panel side clip" data-start="59.4" data-duration="12.4" data-track-index="2">
+        <div class="lbl">UNLOCK · 2790²⁷⁵³ MOD 3233</div>
+        <div class="bits" id="decBits"></div>
+        <div class="op" id="decOp">start at 2790</div>
+        <div class="ln" id="decV"></div>
+      </div>
+
+      <div id="whyp" class="panel side clip" data-start="72.4" data-duration="10.4" data-track-index="2">
+        <div class="lbl">WHY IT COMES BACK</div>
+        <div class="ln" id="wyOrb"></div>
+        <div class="ln" id="wyEu"></div>
+        <div class="ln" id="wyEd"></div>
+        <div class="ln" id="wyRes"></div>
+      </div>
+
+      <div id="sigp" class="panel side clip" data-start="83.4" data-duration="9.4" data-track-index="2">
+        <div class="lbl">SIGN WITH d · VERIFY WITH e</div>
+        <div class="ln" id="sgM"></div>
+        <div class="ln" id="sgS"></div>
+        <div class="ln" id="sgV"></div>
+      </div>
+
+      <div id="realp" class="panel clip" data-start="93.4" data-duration="7.0" data-track-index="2">
+        <div class="lbl">A REAL KEY · RSA-2048</div>
+        <div class="row priv"><div class="t">p (1024 bits)</div><div class="h" id="rlP"></div></div>
+        <div class="row priv"><div class="t">q (1024 bits)</div><div class="h" id="rlQ"></div></div>
+        <div class="row pub"><div class="t">n = p × q</div><div class="h" id="rlN"></div></div>
+        <div class="row pub"><div class="t">e</div><div class="h">65537</div></div>
+        <div class="row priv"><div class="t">d</div><div class="h" id="rlD"></div></div>
+      </div>
+
+      <div id="match" class="clip" data-start="100.5" data-duration="3.4" data-track-index="2"><span id="mtLen"></span><br /><b>✓ (mᵉ)ᵈ mod n = m</b></div>
+
+      <div id="finale" class="finale clip" data-start="110.6" data-duration="2.9" data-track-index="2">
+        <div class="l1"><span class="w">Two primes.</span> <span class="w">A public lock.</span> <span class="w"><b>One private key.</b></span></div>
+        <div class="l2">c = mᵉ · m = cᵈ (mod n)</div>
+      </div>
+
+      <!-- Registry blocks (shared/components) -->
+      <div id="headline-slam" data-composition-id="headline-slam" data-composition-src="shared/components/headline-slam.html"
+        data-start="9.2" data-duration="4.7" data-track-index="3" data-track-kind="graphics" data-width="1920" data-height="1080"
+        data-variable-values='{"text":"RSA","accent_word_index":-1,"accent":"blue","shadow":true}'></div>
+
+      <!-- Real 2048-bit round trip: the ciphertext's first 32 hex digits, then the decrypted message
+           (values: RSA.REAL.cHex and RSA.REAL.back, recomputed live and compared in assets/rsa.js) -->
+      <div class="hash-box">
+        <div id="cipher" data-composition-id="scramble-reveal" data-composition-src="shared/components/scramble-reveal.html"
+          data-start="100.4" data-duration="3.4" data-track-index="3" data-track-kind="graphics"
+          data-variable-values='{"text":"37D5387ECE1D31B55766F8DBBD96ACD7","accent":"violet","style":"terminal","exit":"fade"}'></div>
+      </div>
+      <div class="hash-box two">
+        <div id="plain" data-composition-id="scramble-reveal" data-composition-src="shared/components/scramble-reveal.html"
+          data-start="100.9" data-duration="2.9" data-track-index="3" data-track-kind="graphics"
+          data-variable-values='{"text":"ATTACK AT DAWN","accent":"green","style":"terminal","exit":"fade"}'></div>
+      </div>
+
+      <!-- Burned-in captions: lines + timings live in compositions/captions.html -->
+      <div id="captions" data-composition-id="captions" data-composition-src="compositions/captions.html"
+        data-start="0" data-duration="113.5" data-track-index="4" data-track-kind="captions" data-width="1920" data-height="1080"></div>
+
+      <div id="hf-vignette" data-layout-ignore data-layout-allow-occlusion></div>
+      <div id="grain-overlay" data-layout-ignore data-layout-allow-occlusion><div class="grain-texture" data-layout-ignore></div></div>
+    </div>
+
+    <script>
+      window.__hf = window.__hf || {};
+      window.__hf.buildReady = window.__hf.buildReady || {};
+      window.__hf.buildReady.world = new Promise((res) => (window.__worldReady = res));
+      window.__timelines = window.__timelines || {};
+
+      (function () {
+        const R = window.RSA, TOY = R.TOY, RL = R.REAL;
+        const tl = gsap.timeline({ paused: true });
+        const blurIn = (sel, at, d) => HFKit.blurIn(tl, sel, at, d);
+        const out = (sel, at, d) => HFKit.blurOut(tl, sel, at, d);
+        const $ = (s) => document.querySelector(s);
+        const set = (id, html) => ($(id).innerHTML = html);
+        const linesIn = (sels, at, gap) => sels.forEach((s, i) => tl.fromTo(s, { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: 0.45, ease: "expo.out" }, at + i * gap));
+        // Times below match assets/world.js (TRY0, CRT0, ENC0, DEC0, ORB0).
+        const TRY0 = 22.0, TRY_DT = 0.11, CRT0 = 25.5, CRT_RATE = 55, ENC0 = 50.8, ENC_DT = 0.7, DEC0 = 62.6, DEC_DT = 0.28, ORB0 = 72.6, ORB1 = 78.6;
+
+        HFKit.kickers(tl);
+
+        if (!R.OK) $("#ver b").textContent = "✗ self-check failed";
+        [...document.querySelectorAll("#ver > span, #ver > b")].forEach((c, i) => blurIn(c, 14.7 + i * 0.12));
+        out("#ver > span, #ver > b", 24.4);
+
+        // ── 1 · n = p × q, then trial division
+        set("#prP", `<span class="c">p</span> = ${TOY.p}`);
+        set("#prQ", `<span class="v">q</span> = ${TOY.q}`);
+        set("#prN", `<span class="k">n</span> = p × q = <span class="k">${TOY.n}</span>`);
+        linesIn(["#primep > .lbl:nth-of-type(1)", "#prP"], 14.7, 0.1); linesIn(["#prQ"], 15.7, 0); linesIn(["#prN"], 17.9, 0);
+        linesIn(["#primep > .lbl:nth-of-type(5)", "#prTry"], 21.9, 0.08);
+        TOY.trial.forEach((k, i) => {
+          const hit = TOY.n % k === 0n;
+          tl.set("#prTry", { innerHTML: hit ? `÷ ${k} <span style="color:#86efac">✓ = ${TOY.n / k}</span>` : `÷ ${k} <span style="color:#ff4d6d">✗</span>` }, TRY0 + i * TRY_DT);
+        });
+        tl.to("#primep > *", { opacity: 0, duration: 0.3, ease: "power2.in" }, 24.5);
+
+        // ── 2 · the CRT layout, then φ(n)
+        linesIn(["#phip .lbl", "#phK"], 25.5, 0.1);
+        for (let k = 0; k <= 160; k += 1) {
+          const at = CRT0 + k / CRT_RATE; if (at > 28.6) break;
+          tl.set("#phK", { innerHTML: `${k} → (${k % 61}, ${k % 53})` }, at);
+        }
+        set("#phBad", `<span class="r">${TOY.n - TOY.phi}</span> <span class="m">share 61 or 53</span>`);
+        set("#phPhi", `<span class="g">φ(n)</span> = 60 × 52 = <span class="g">${TOY.phi}</span>`);
+        linesIn(["#phBad"], 28.9, 0); linesIn(["#phPhi"], 32.1, 0);
+        tl.to("#phip > *", { opacity: 0, duration: 0.3, ease: "power2.in" }, 35.3);
+
+        // ── 3 · e and d
+        set("#kyE", `<span class="c">e = ${TOY.e}</span> <span class="m">· gcd(17, 3120) = ${R.gcd(TOY.e, TOY.phi)}</span>`);
+        set("#kyEq", `<span class="m">17 ×</span> <span class="k">d</span> <span class="m">≡ 1 (mod 3120)</span>`);
+        set("#kyD", `<span class="k">d = ${TOY.d}</span> <span class="m">· 17 × 2753 = ${TOY.e * TOY.d} = ${TOY.kEd}·3120 + 1</span>`);
+        linesIn(["#keyp .lbl", "#kyE"], 36.5, 0.1); linesIn(["#kyEq"], 39.7, 0); linesIn(["#kyD"], 43.3, 0);
+        tl.to("#keyp > *", { opacity: 0, duration: 0.3, ease: "power2.in" }, 46.3);
+
+        // ── 4/5 · square-and-multiply, bit by bit
+        function bitsPanel(box, op, val, pw, t0, dt, startV) {
+          const bitEls = [...pw.bits].map((b) => { const i = document.createElement("i"); i.textContent = b; $(box).appendChild(i); return i; });
+          tl.set(bitEls[0], { className: "cur" }, t0 - 1.0);
+          tl.set(val, { innerHTML: `value: ${startV}` }, t0 - 1.0);
+          pw.trace.forEach((s, i) => {
+            const at = t0 + i * dt;
+            tl.set(op, { textContent: s.op === "sq" ? "square" : "× " + startV, color: s.op === "sq" ? "#67e8f9" : "#fbbf24" }, at);
+            bitEls.forEach((el, j) => tl.set(el, { className: j < s.bit ? "done" : j === s.bit ? "cur" : "" }, at));
+            tl.set(val, { innerHTML: `value: ${s.to}` }, at + Math.min(0.55, dt * 0.9));
+          });
+          const end = t0 + pw.trace.length * dt;
+          tl.set(bitEls, { className: "done" }, end);
+          tl.set(op, { textContent: `${pw.trace.length} steps`, color: "#86efac" }, end);
+        }
+        bitsPanel("#encBits", "#encOp", "#encV", TOY.enc, ENC0, ENC_DT, TOY.m);
+        linesIn(["#encp .lbl", "#encBits", "#encOp", "#encV"], 47.5, 0.08);
+        tl.to("#encp > *", { opacity: 0, duration: 0.3, ease: "power2.in" }, 58.3);
+        bitsPanel("#decBits", "#decOp", "#decV", TOY.dec, DEC0, DEC_DT, TOY.c);
+        linesIn(["#decp .lbl", "#decBits", "#decOp", "#decV"], 59.5, 0.08);
+        tl.to("#decp > *", { opacity: 0, duration: 0.3, ease: "power2.in" }, 71.5);
+
+        // ── 6 · Euler
+        set("#wyOrb", `<span class="m">cycle of 65:</span> <span class="c">${TOY.orbit.length}</span> <span class="m">= 3120 / ${Number(TOY.phi) / TOY.orbit.length}</span>`);
+        set("#wyEu", `<span class="k">m³¹²⁰ ≡ 1</span> <span class="m">(mod 3233)</span>`);
+        set("#wyEd", `<span class="m">e·d =</span> ${TOY.e * TOY.d} <span class="m">=</span> ${TOY.kEd}·3120 + 1`);
+        set("#wyRes", `<span class="m">m^(e·d) = 1¹⁵ · m =</span> <span class="g">m</span>`);
+        linesIn(["#whyp .lbl"], 72.5, 0); linesIn(["#wyOrb"], ORB1 + 0.2, 0); linesIn(["#wyEu"], 75.9, 0); linesIn(["#wyEd", "#wyRes"], 79.5, 0.6);
+        tl.to("#whyp > *", { opacity: 0, duration: 0.3, ease: "power2.in" }, 82.5);
+
+        // ── 7 · signatures
+        set("#sgM", `<span class="m">message</span> m = ${TOY.sm}`);
+        set("#sgS", `<span class="k">s</span> = 123²⁷⁵³ mod 3233 = <span class="k">${TOY.sig}</span>`);
+        set("#sgV", `<span class="m">s¹⁷ mod 3233 =</span> ${TOY.sigBack} <span class="g">${TOY.sigBack === TOY.sm ? "✓" : "✗"}</span>`);
+        linesIn(["#sigp .lbl", "#sgM"], 83.5, 0.1); linesIn(["#sgS"], 85.4, 0); linesIn(["#sgV"], 88.3, 0);
+        tl.to("#sigp > *", { opacity: 0, duration: 0.3, ease: "power2.in" }, 92.5);
+
+        // ── 8 · the real key (primes searched for live in assets/rsa.js)
+        const cut = (h, a = 24, b = 12) => `${h.slice(0, a)}<span class="m">…</span>${h.slice(-b)}`;
+        set("#rlP", cut(RL.pHex)); set("#rlQ", cut(RL.qHex)); set("#rlN", cut(RL.nHex) + ` <span class="m">(${RL.nDigits} digits)</span>`); set("#rlD", cut(RL.dHex));
+        linesIn(["#realp .lbl", "#realp .row:nth-of-type(2)", "#realp .row:nth-of-type(3)"], 93.5, 0.3);
+        linesIn(["#realp .row:nth-of-type(4)", "#realp .row:nth-of-type(5)", "#realp .row:nth-of-type(6)"], 96.9, 0.4);
+        tl.to("#realp > *", { opacity: 0, duration: 0.3, ease: "power2.in" }, 100.0);
+        set("#mtLen", `ciphertext · then decrypted`);
+        if (!R.REAL_OK) $("#match b").textContent = "✗ round trip failed";
+        blurIn("#match > span, #match > b", 100.6);
+        out("#match > span, #match > b", 103.6);
+
+        HFKit.finale(tl, 110.6, "#finale");
+
+        tl.set({}, {}, 113.5);
+        window.__timelines["main"] = tl;
+      })();
+    </script>
+    <script type="module">
+      import { boot } from "./assets/world.js";
+      boot().then(() => window.__worldReady(), (e) => { console.error(e); window.__worldReady(); });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,24 @@
+{
+  "notes": "What the voice says where it differs from the caption (key = caption text without *). Run: python3 -I scripts/narrate.py episodes/elliptic-curves",
+  "say": {
+    "Where this surface crosses zero, it draws y² = x³ + 7.": "Where this surface crosses zero, it draws y squared equals x cubed plus seven.",
+    "Every one has the form y² = x³ + ax + b.": "Every one has the form y squared equals x cubed plus A x plus B.",
+    "Change a and b and it bends, even splits in two.": "Change A and B and it bends, even splits in two.",
+    "Bitcoin's curve, secp256k1, uses a = 0 and b = 7.": "Bitcoin's curve, secp256k1, uses A equals zero and B equals seven.",
+    "Flip that point over the x-axis. That's P + Q.": "Flip that point over the x-axis. That's P plus Q.",
+    "It meets the curve once more. Flip it: 2P.": "It meets the curve once more. Flip it: two P.",
+    "So the curve lives on whole numbers mod p. Here, 67.": "So the curve lives on whole numbers mod P. Here, sixty-seven.",
+    "It becomes 78 points, still mirror-symmetric.": "It becomes seventy-eight points, still mirror-symmetric.",
+    "Add G to itself again and again: k·G.": "Add G to itself again and again: K times G.",
+    "Double-and-add: 53 is 110101 in binary.": "Double-and-add: fifty-three is one one zero one zero one in binary.",
+    "Eight hops, not 52 additions, reach 53·G.": "Eight hops, not fifty-two additions, reach fifty-three G.",
+    "Given 53·G, find 53: the discrete logarithm.": "Given fifty-three G, find fifty-three: the discrete logarithm.",
+    "On secp256k1 that takes about 2¹²⁸ steps. Out of reach.": "On secp256k1 that takes about two to the hundred and twenty-eight steps. Out of reach.",
+    "Alice and Bob each pick a secret number: a and b.": "Alice and Bob each pick a secret number: A and B.",
+    "They publish a·G and b·G. Anyone can see those.": "They publish A G and B G. Anyone can see those.",
+    "Alice computes a·(b·G). Bob computes b·(a·G).": "Alice computes A times B G. Bob computes B times A G.",
+    "Sign with secret d: pick k, r comes from k·G, then s.": "Sign with secret D: pick K, R comes from K G, then S.",
+    "To verify, add u₁·G + u₂·Q using the public key Q.": "To verify, add U one G plus U two Q, using the public key Q.",
+    "It lands on R. Only the holder of d could do that.": "It lands on R. Only the holder of D could do that."
+  }
+}

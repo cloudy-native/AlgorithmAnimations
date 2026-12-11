@@ -1,0 +1,32 @@
+{
+  "notes": "What the voice says where it differs from the caption (key = caption text without *). Run: python3 -I scripts/narrate.py episodes/sha-256",
+  "say": {
+    "A whole book or three letters: always 256 bits out.": "A whole book or three letters: always two hundred fifty-six bits out.",
+    "SHA-256: the Secure Hash Algorithm with a 256-bit output.": "SHA-256: the Secure Hash Algorithm with a two-fifty-six-bit output.",
+    "Our message: “abc”. Three bytes: 61 62 63.": "Our message: A B C. Three bytes: six-one, six-two, six-three.",
+    "SHA-256 works on 64-byte blocks, so the message is padded.": "SHA-256 works on sixty-four-byte blocks, so the message is padded.",
+    "First a single 1 bit: the byte 80.": "First a single one bit: the byte eight-zero.",
+    "Then zeros, then the length: 24 bits.": "Then zeros, then the length: twenty-four bits.",
+    "The block splits into 16 words of 32 bits.": "The block splits into sixteen words of thirty-two bits.",
+    "The message schedule stretches them to 64 words.": "The message schedule stretches them to sixty-four words.",
+    "One word for each of the 64 rounds.": "One word for each of the sixty-four rounds.",
+    "Eight working variables, a to h, hold the state.": "Eight working variables, A to H, hold the state.",
+    "Round 1. First, Σ1 scrambles e.": "Round one. First, Sigma one scrambles E.",
+    "Three copies of e, rotated by 6, 11 and 25 bits, are XORed.": "Three copies of E, rotated by six, eleven and twenty-five bits, are XORed.",
+    "Ch, the choose function: e picks between f and g.": "C H, the choose function: E picks between F and G.",
+    "Where e has a 1, take f's bit. Where it has a 0, take g's.": "Where E has a one, take F's bit. Where it has a zero, take G's.",
+    "Maj, the majority function, looks at a, b and c.": "Maj, the majority function, looks at A, B and C.",
+    "Σ0 rotates a by 2, 13 and 22 bits.": "Sigma zero rotates A by two, thirteen and twenty-two bits.",
+    "Add the round constant K0, from the cube root of 2…": "Add the round constant K zero, from the cube root of two,",
+    "…and this round's schedule word, W0.": "and this round's schedule word, W zero.",
+    "It all sums into two values, T1 and T2.": "It all sums into two values, T one and T two.",
+    "Every variable shifts along one place. New a and e drop in.": "Every variable shifts along one place. New A and E drop in.",
+    "That's one round. SHA-256 runs 64.": "That's one round. SHA-256 runs sixty-four.",
+    "Every bit of a to h gets stirred, again and again.": "Every bit of A to H gets stirred, again and again.",
+    "Change “abc” to “abb”: one bit.": "Change A B C to A B B: one bit.",
+    "124 of 256 output bits flip. That's the avalanche.": "A hundred and twenty-four of two hundred fifty-six output bits flip. That's the avalanche."
+  },
+  "break_before": [
+    "124 of 256 output bits flip. That's the avalanche."
+  ]
+}

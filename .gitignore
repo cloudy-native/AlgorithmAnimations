@@ -3,3 +3,6 @@
 node_modules/
 *.mp4
 .DS_Store
+.env
+**/assets/narration/takes/
+__pycache__/

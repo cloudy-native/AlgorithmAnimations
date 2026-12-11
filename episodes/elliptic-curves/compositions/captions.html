@@ -1,0 +1,57 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; pointer-events: none; }
+    #captions-root .cap { position: absolute; left: 0; right: 0; bottom: 96px; text-align: center; overflow: visible; }
+    #captions-root .cap span.box {
+      display: inline-block; padding: 14px 30px 16px; border-radius: 16px;
+      background: rgba(4, 7, 16, 0.62);
+      font: 600 46px/1.2 Inter, sans-serif; letter-spacing: -0.01em; color: #f1f5ff;
+    }
+    #captions-root .cap .w { display: inline-block; }
+    #captions-root .cap .em { color: #67e8f9; }
+  </style>
+  <div id="root" data-composition-id="captions" data-width="1920" data-height="1080">
+    <div id="captions-root"></div>
+  </div>
+  <script src="shared/js/hf-kit.js"></script>
+  <script>
+    (function () {
+      // ── Script: [start, end, text]. *word* = accent. Retime these to a voiceover later.
+      // Numbers here match assets/ec.js (toy curve y² = x³ + 7 mod 67; secp256k1; X25519 RFC 7748).
+      const LINES = [
+        [0.3, 3.4, "Secure websites and Bitcoin wallets lean on one *curve*."],
+        [3.6, 6.4, "Where this surface crosses zero, it draws *y² = x³ + 7*."],
+        [6.6, 8.9, "Its geometry hides a *one-way door*."],
+        [9.6, 13.6, "*Elliptic curves*: the math behind modern public keys."],
+        [14.3, 17.4, "Every one has the form *y² = x³ + ax + b*."],
+        [17.6, 20.6, "Change a and b and it bends, even splits in two."],
+        [20.8, 24.8, "Bitcoin's curve, *secp256k1*, uses a = 0 and b = 7."],
+        [25.3, 28.4, "Points on the curve can be *added*. Take P and Q."],
+        [28.6, 31.8, "The line through them hits the curve *once more*."],
+        [32.0, 36.6, "Flip that point over the x-axis. That's *P + Q*."],
+        [37.3, 40.4, "To add P to itself, use the *tangent* line."],
+        [40.6, 43.8, "It meets the curve once more. Flip it: *2P*."],
+        [44.3, 47.2, "Real numbers round off. Cryptography needs *exact* answers."],
+        [47.4, 50.8, "So the curve lives on whole numbers *mod p*. Here, 67."],
+        [51.0, 54.2, "It becomes *78 points*, still mirror-symmetric."],
+        [54.4, 57.3, "Same chord rule: the line *wraps around* the edges."],
+        [57.8, 61.0, "Add G to itself again and again: *k·G*."],
+        [61.2, 64.4, "Double-and-add: 53 is *110101* in binary."],
+        [64.6, 68.8, "Eight hops, not 52 additions, reach *53·G*."],
+        [69.3, 72.4, "Forward is fast. Now try going *backwards*."],
+        [72.6, 75.8, "Given 53·G, find 53: the *discrete logarithm*."],
+        [76.0, 79.8, "On secp256k1 that takes about *2¹²⁸* steps. Out of reach."],
+        [80.3, 83.4, "Alice and Bob each pick a secret number: *a* and *b*."],
+        [83.6, 86.8, "They publish *a·G* and *b·G*. Anyone can see those."],
+        [87.0, 90.4, "Alice computes a·(b·G). Bob computes b·(a·G)."],
+        [90.6, 93.4, "Both land on the *same point*. An eavesdropper can't."],
+        [93.6, 96.0, "Real *X25519* keys agree the same way."],
+        [96.3, 99.4, "The same trapdoor *signs* messages: *ECDSA*."],
+        [99.6, 102.8, "Sign with secret d: pick k, r comes from k·G, then s."],
+        [103.0, 106.4, "To verify, add u₁·G + u₂·Q using the public key Q."],
+        [106.6, 110.2, "It lands on R. Only the holder of *d* could do that."],
+      ];
+      HFKit.captions({ lines: LINES, duration: 113.5 });
+    })();
+  </script>
+</template>

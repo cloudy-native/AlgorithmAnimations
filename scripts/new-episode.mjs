@@ -2,7 +2,8 @@
 // Scaffold a new episode from templates/episode.
 //   npm run new -- <slug> "<Title>"
 //   e.g. npm run new -- dijkstra "Dijkstra's shortest path"
-import { cpSync, existsSync, readdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -36,8 +37,8 @@ const fill = (dir) => {
 };
 fill(dest);
 
-// HyperFrames won't load "../" paths, so each episode sees the shared code through a symlink.
-symlinkSync("../../shared", join(dest, "shared"), "dir");
+// HyperFrames serves only real files inside the episode folder, so copy shared/ in (gitignored).
+execFileSync(process.execPath, [join(root, "scripts", "sync-shared.mjs"), dest], { stdio: "inherit" });
 
 console.log(`Created episodes/${slug}
   npm run preview -- episodes/${slug}

@@ -1,0 +1,56 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; pointer-events: none; }
+    #captions-root .cap { position: absolute; left: 0; right: 0; bottom: 96px; text-align: center; overflow: visible; }
+    #captions-root .cap span.box {
+      display: inline-block; padding: 14px 30px 16px; border-radius: 16px;
+      background: rgba(4, 7, 16, 0.62);
+      font: 600 46px/1.2 Inter, sans-serif; letter-spacing: -0.01em; color: #f1f5ff;
+    }
+    #captions-root .cap .w { display: inline-block; }
+    #captions-root .cap .em { color: #67e8f9; }
+  </style>
+  <div id="root" data-composition-id="captions" data-width="1920" data-height="1080">
+    <div id="captions-root"></div>
+  </div>
+  <script src="shared/js/hf-kit.js"></script>
+  <script>
+    (function () {
+      // ── Script: [start, end, text]. *word* = accent. Retime these to a voiceover later.
+      // Numbers here match assets/rsa.js (toy key p = 61, q = 53, e = 17, d = 2753; live 2048-bit key).
+      const LINES = [
+        [0.3, 3.4, "Anyone can snap this lock shut. Only *one key* opens it."],
+        [3.6, 6.4, "So you can hand copies of the lock to the *whole world*."],
+        [6.6, 8.9, "Keep the key. That's *public-key* encryption."],
+        [9.6, 13.6, "*RSA*: a lock built from two *prime numbers*."],
+        [14.3, 17.4, "Pick two primes: *p = 61* and *q = 53*."],
+        [17.6, 20.8, "Multiply them: a 61 by 53 grid of *3233* blocks."],
+        [21.0, 24.8, "Multiplying is instant. Finding the sides again is *factoring*."],
+        [25.3, 28.4, "Place each number by its remainders *mod 61* and *mod 53*."],
+        [28.6, 31.8, "Numbers sharing a factor with n fill *one row and one column*."],
+        [32.0, 35.8, "Drop them: *φ(n) = 60 × 52 = 3120*. Only the key's owner knows it."],
+        [36.3, 39.4, "Pick a public exponent, *e = 17*. The lock is n and e."],
+        [39.6, 43.0, "The private exponent d undoes e: *17 × d ≡ 1 mod 3120*."],
+        [43.2, 46.6, "That gives *d = 2753*: the key."],
+        [47.3, 50.4, "To lock the message *m = 65*, raise it to the 17th power."],
+        [50.6, 54.0, "Square four times, multiply once. All on a clock of 3233."],
+        [54.2, 58.4, "The ciphertext is *c = 2790*. It looks like noise."],
+        [59.3, 62.4, "To unlock: *2790 to the power 2753*, mod 3233."],
+        [62.6, 66.6, "Fifteen squares and multiplies hop around the clock…"],
+        [66.8, 71.6, "…and the message comes back: *65*."],
+        [72.3, 75.6, "Powers of 65 wander, then *come back around*."],
+        [75.8, 79.2, "Euler: any m with no shared factor has *m³¹²⁰ = 1* mod n."],
+        [79.4, 82.8, "And 17 × 2753 = *15 × 3120 + 1*, so m comes back as m."],
+        [83.3, 86.4, "Run it the other way to *sign*: s = m to the d."],
+        [86.6, 89.8, "Anyone raises s to e with the public key, and gets *m*."],
+        [90.0, 92.8, "Only the holder of *d* could have made s."],
+        [93.3, 96.6, "Real keys use two random *1024-bit* primes, found here live."],
+        [96.8, 100.2, "n is 2048 bits, 617 digits. e is usually *65537*."],
+        [100.4, 103.8, "Encrypt, decrypt: the message comes back *exactly*."],
+        [104.0, 107.0, "Breaking it means factoring n: about *2¹¹²* steps of work."],
+        [107.2, 110.2, "Real systems also add random *padding* before they lock."],
+      ];
+      HFKit.captions({ lines: LINES, duration: 113.5 });
+    })();
+  </script>
+</template>

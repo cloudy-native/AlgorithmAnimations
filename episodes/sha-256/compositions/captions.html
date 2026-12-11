@@ -1,0 +1,60 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; pointer-events: none; }
+    #captions-root .cap { position: absolute; left: 0; right: 0; bottom: 96px; text-align: center; overflow: visible; }
+    #captions-root .cap span.box {
+      display: inline-block; padding: 14px 30px 16px; border-radius: 16px;
+      background: rgba(4, 7, 16, 0.62);
+      font: 600 46px/1.2 Inter, sans-serif; letter-spacing: -0.01em; color: #f1f5ff;
+    }
+    #captions-root .cap .w { display: inline-block; }
+    #captions-root .cap .em { color: #67e8f9; }
+  </style>
+  <div id="root" data-composition-id="captions" data-width="1920" data-height="1080">
+    <div id="captions-root"></div>
+  </div>
+  <script src="shared/js/hf-kit.js"></script>
+  <script>
+    (function () {
+      // ── Script: [start, end, text]. *word* = accent. Retime these to a voiceover later.
+      // Numbers here match assets/sha.js (FIPS 180-4 worked example "abc").
+      const LINES = [
+        [0.3, 3.4, "A hash function boils any data down to a *fingerprint*."],
+        [3.6, 6.4, "A whole book or three letters: always *256 bits* out."],
+        [6.6, 8.9, "Same input, same fingerprint. And no way back."],
+        [9.6, 13.6, "*SHA-256*: the Secure Hash Algorithm with a 256-bit output."],
+        [14.3, 17.4, "Our message: “abc”. Three bytes: *61 62 63*."],
+        [17.6, 20.6, "SHA-256 works on *64-byte blocks*, so the message is padded."],
+        [20.8, 23.0, "First a single *1 bit*: the byte 80."],
+        [23.2, 24.9, "Then zeros, then the length: *24 bits*."],
+        [25.3, 28.4, "The block splits into *16 words* of 32 bits."],
+        [28.6, 32.0, "The message schedule stretches them to *64 words*."],
+        [32.2, 35.4, "Each new word mixes four earlier ones, rotated and shifted."],
+        [35.6, 37.9, "One word for each of the *64 rounds*."],
+        [38.4, 41.6, "Eight working variables, *a to h*, hold the state."],
+        [41.8, 45.6, "They start from the square roots of the first eight *primes*."],
+        [46.3, 49.4, "Round 1. First, *Σ1* scrambles e."],
+        [49.6, 52.9, "Three copies of e, rotated by 6, 11 and 25 bits, are XORed."],
+        [53.3, 56.4, "*Ch*, the choose function: e picks between f and g."],
+        [56.6, 59.8, "Where e has a 1, take f's bit. Where it has a 0, take g's."],
+        [60.3, 63.2, "*Maj*, the majority function, looks at a, b and c."],
+        [63.4, 65.9, "Each bit takes the value at least two of them agree on."],
+        [66.3, 68.9, "*Σ0* rotates a by 2, 13 and 22 bits."],
+        [69.3, 72.2, "Add the round constant *K0*, from the cube root of 2…"],
+        [72.4, 74.9, "…and this round's schedule word, *W0*."],
+        [75.3, 77.6, "It all sums into two values, *T1* and *T2*."],
+        [77.8, 80.6, "Every variable shifts along one place. New *a* and *e* drop in."],
+        [81.4, 84.6, "That's one round. SHA-256 runs *64*."],
+        [84.8, 88.2, "Each round takes the next constant K and the next word W."],
+        [88.4, 92.6, "Every bit of a to h gets stirred, again and again."],
+        [93.4, 96.6, "Finally, add the starting values back in: the *feed-forward*."],
+        [96.8, 99.8, "Eight words side by side: the *SHA-256 hash* of “abc”."],
+        [100.3, 102.6, "Change “abc” to “abb”: *one bit*."],
+        [102.8, 105.2, "*124 of 256* output bits flip. That's the avalanche."],
+        [105.6, 108.0, "Hash the hashes, and you get chains and *Merkle trees*."],
+        [108.2, 110.4, "One root fingerprint vouches for every leaf below."],
+      ];
+      HFKit.captions({ lines: LINES, duration: 113.5 });
+    })();
+  </script>
+</template>

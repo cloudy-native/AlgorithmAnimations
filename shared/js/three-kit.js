@@ -206,7 +206,9 @@ export async function startWorld({ renderer, scene, camera, render, fonts = [`70
   if (onFontsReady) onFontsReady();
   let lastT = -1;
   const draw = (t) => { if (t === lastT) return; lastT = t; render(t); };
-  window.addEventListener("hf-seek", (e) => draw(e.detail.time));
+  // hf-seek carries film time; worlds are authored in design time (voiceover retiming: HFKit.toDesign)
+  const toDesign = (t) => (window.HFKit && window.HFKit.toDesign ? window.HFKit.toDesign(t) : t);
+  window.addEventListener("hf-seek", (e) => draw(toDesign(e.detail.time)));
   window.__world = { render: draw, ...(expose || {}) };
   await renderer.compileAsync(scene, camera);
   render(0);

@@ -1,0 +1,12 @@
+{
+  "name": "diffie-hellman",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sync": "node ../../scripts/sync-shared.mjs .",
+    "dev": "node ../../scripts/sync-shared.mjs . && npx --yes hyperframes@0.10.30 preview",
+    "check": "node ../../scripts/sync-shared.mjs . && npx --yes hyperframes@0.10.30 check",
+    "render": "node ../../scripts/sync-shared.mjs . && npx --yes hyperframes@0.10.30 render",
+    "share": "npx --yes hyperframes@0.10.30 share"
+  }
+}
